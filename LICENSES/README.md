@@ -7,6 +7,8 @@ The code of this project is under the MIT licence ([`LICENSE`](../LICENSE), Copy
 | Part | Licence |
 |---|---|
 | Direct3D hooks, console state reading and function names (`pgr4/src/gfx_hooks.cpp`, `guest_state.*`, `d3d_surface.inc`), after [pgr4-native](https://github.com/shaunsingh/pgr4-native) | [MIT](pgr4-native-MIT.txt) |
+| Parts of the Metal renderer (`render/metal/core`: `pipeline_state.*`, `primitive_conv.*`, `texture_layout.*`, `xenos_defs.h`; `render/metal/metal_resolve.mm`) and the shader instruction format (`render/shader/decode.h`), after the [Xenia project](https://github.com/xenia-project/xenia) and the ReXGlue SDK | [BSD 3-Clause](ReXGlue-SDK-BSD-3-Clause.txt) |
+| Parts of the same renderer files, and `rt_tracker.*`, `frame_pacer.h` and `graphics_settings.h` in `render/metal/core`, after [pgr4-native](https://github.com/shaunsingh/pgr4-native) | [MIT](pgr4-native-MIT.txt) |
 | Memory reservations (`pgr4/src/rex_resv.h`), modelled on the [Xenia project](https://github.com/xenia-project/xenia) | [BSD 3-Clause](ReXGlue-SDK-BSD-3-Clause.txt) |
 
 **Downloaded by `mac/setup.sh`:** the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) 0.12.0. Its libraries go into the app you build:

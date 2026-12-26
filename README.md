@@ -36,6 +36,8 @@
 > [!IMPORTANT]
 > **This repository contains no game files, no code of the game, no assets and no keys.** You build the port on your own Mac from your own legally obtained copy of *Project Gotham Racing 4*. The built app and the generated code must never be shared.
 
+**This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how this game draws. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
+
 **This is Beta 1.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
@@ -164,7 +166,7 @@ For more headroom, go one resolution down and switch Upscaling to MetalFX. Room 
   | Media ID and region | `5A381A4E`, all regions |
   | `default.xex` SHA-256 | `f9a411d8f1a1a3c38bd4a5ab509b40a9bf9c07338187c66c073f0493b89f423e` |
   | Accepted | a disc image (`.iso`), either the full disc or only its game partition (XISO), or a folder with the disc's files and `default.xex` at the top |
-  | Not accepted | the packed copy an Xbox 360 makes when it installs a game (unpack it first, see below), compressed archives, other versions |
+  | Not accepted | the packed copy an Xbox 360 makes when it installs a game, compressed archives, other versions |
 
   The SHA-256 decides: the installer checks it before it copies anything big.
 
@@ -172,41 +174,16 @@ For more headroom, go one resolution down and switch Upscaling to MetalFX. Room 
 
 ## Getting your game file
 
-You make this file yourself, from a disc you own. **This project never links to game downloads and does not help find them; issues that ask for them are closed.** The law on private copies differs from country to country: please check yours.
+Have your own **`.iso`** of the game ready, then:
 
-### With your Xbox 360 (no changes to the console)
+1. Run the install line from the [Quick start](#quick-start). The **Zen Installer** opens.
+2. Click **Choose…** and pick your `.iso`, or drop it on the window. It checks by itself that this is the [right version](#what-you-need).
+3. Click **Build PGR4** and wait until it is done.
+4. Click **Open Game**, then **Play**.
 
-You need the console, your disc, a USB drive of 16 GB or more, and a Windows PC for one step. An Xbox One or Series console cannot do this.
+A folder with the game's files and `default.xex` at the top works too. The installer copies what it needs out of an ISO, so the game does not need the ISO afterwards. A folder is used where it is, so keep it there.
 
-1. Plug the USB drive into the console. In **Settings → System → Storage**, choose it and format it. **This erases the drive.**
-2. Put the disc in. On the dashboard, select the game, press <kbd>X</kbd> for **Game Details**, choose **Install** and pick the USB drive. Plan for 10 to 20 minutes.
-3. Connect the drive to the PC. In its hidden folder `Content`, inside `0000000000000000`, find the folder `4D5307F9`. A folder inside it holds a file with a long name and a folder with the same name ending in `.data`: this is your game, packed.
-4. Open the long-named file in **[Velocity](https://github.com/hetelek/Velocity)** (free, open source; its [releases](https://github.com/hetelek/Velocity/releases) are for Windows) and extract everything into a new folder.
-5. Copy that folder to your Mac. `default.xex` must be directly inside it.
-
-The [Quickstart of the Xenia project](https://github.com/xenia-project/xenia/wiki/Quickstart) shows the same steps with more detail.
-
-### With a disc drive on a computer
-
-A normal DVD drive cannot read the game part of an Xbox 360 disc. These can, with a changed firmware:
-
-| Drive | Firmware |
-|---|---|
-| Blu-ray drives by Hitachi-LG with the MediaTek MT1959 chip, and drives built on them | [OmniDrive](https://github.com/RibShark/OmniDrive), its page explains drives and flashing |
-| Older Samsung/Toshiba DVD drives: SH-D162C, SH-D162D, SH-D163A, SH-D163B and their TS-H35x twins | Kreon |
-
-> [!WARNING]
-> Flashing the wrong firmware can ruin a drive. Check the exact model first and follow the firmware's own page.
-
-1. Get **[redumper](https://github.com/superg/redumper)** (free; Mac, Windows and Linux), or **[Media Preservation Frontend](https://github.com/SabreTools/MPF)** if you like windows and buttons better: it runs redumper for you.
-2. Insert the disc and run `redumper disc`. On a Mac, put redumper's folder outside Desktop, Documents and Downloads. Plan for up to an hour; it depends on the drive.
-3. You get several files. The big **`.iso`**, about 7.8 GB, is the one you need. The Zen Installer takes it as it is.
-
-### Check it, then pick it
-
-- **Folder:** in Terminal, type `shasum -a 256 ` (with the space), drag `default.xex` into the window and press Return. The result must be the SHA-256 in the [table above](#what-you-need).
-- **ISO:** nothing to do. The installer looks inside and checks the same number.
-- In the Zen Installer, click **Choose…** and pick the `.iso` file or the folder. An ISO is copied out once and is not needed to play. A folder stays where it is, so keep it there.
+**This project never links to game downloads and does not help find them; issues that ask for them are closed.**
 
 ---
 
@@ -339,11 +316,29 @@ This project shares **only** its own source code and build scripts. Every player
 
 ## Credits
 
-- **[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk)** (BSD 3-Clause): recompiler and runtime, building on the research of the **[Xenia project](https://github.com/xenia-project/xenia)**.
-- **[pgr4-native](https://github.com/shaunsingh/pgr4-native)** (MIT): the map of the game's Direct3D functions and state.
-- **[PGR4_2026](https://github.com/tazzkiller/PGR4_2026)**: the optional HD texture pack.
+**This port would not exist without these projects.** Please visit them, star them and support them.
+
+### The foundation
+
+| Project | What this port owes them |
+|---|---|
+| **[ReXGlue SDK](https://github.com/rexglue/rexglue-sdk)** by Tom (crack), Rien (graine), Carlos Estrague (mrcmunir) and contributors | **The recompiler and the runtime.** It turns the game's PowerPC code into C++ and stands in for the console's system: memory, threads, files, sound and input. Every start of the game runs on their work. (BSD 3-Clause) |
+| **[Xenia project](https://github.com/xenia-project/xenia)** by Ben Vanik and contributors | **The years of Xbox 360 research** that ReXGlue is built on. Our renderer also follows Xenia for the graphics chip's registers, shader instructions, texture layouts and number formats. (BSD 3-Clause) |
+| **[pgr4-native](https://github.com/shaunsingh/pgr4-native)** by shaunsingh and its authors | **The map of how this game draws.** Our Direct3D hooks and the reading of the game's graphics state are ported from it, and parts of our renderer follow it. (MIT) |
+
+pgr4-native names the projects it grew from: [safzanpirani/pgr4-native](https://github.com/safzanpirani/pgr4-native), [MTR-PGR4](https://github.com/MissingThePixel/MTR-PGR4), [PGR4-Recomp](https://github.com/beatrixzy/PGR4-Recomp) and [Xenia Canary](https://github.com/xenia-canary/xenia-canary). ReXGlue thanks [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) and [rexdex's recompiler](https://github.com/rexdex/recompiler). Our thanks go to all of them too.
+
+### Also part of it
+
+- **[PGR4_2026](https://github.com/tazzkiller/PGR4_2026)** by tazzkiller: the optional HD texture pack.
 - **[SDL](https://github.com/libsdl-org/SDL)**, **[Dear ImGui](https://github.com/ocornut/imgui)**, **[MoltenVK](https://github.com/KhronosGroup/MoltenVK)** and **[FFmpeg](https://ffmpeg.org)**, which come with the SDK.
-- **[redumper](https://github.com/superg/redumper)**, **[Media Preservation Frontend](https://github.com/SabreTools/MPF)**, **[OmniDrive](https://github.com/RibShark/OmniDrive)** and **[Velocity](https://github.com/hetelek/Velocity)**: tools to keep the games you own.
+- **Bizarre Creations**, who made the game.
+
+### What we made
+
+The Metal renderer and its shader translator (with the parts named above), the in-game graphics menu, frame pacing up to 120 fps, the tools that make the translated code faster on Apple chips, the launcher and the installer.
+
+Which file follows which project, with the full licence texts: [`LICENSES`](LICENSES/README.md).
 
 Do you like the project? <a href="https://buymeacoffee.com/zenrecomp">Buy us a coffee</a>.
 

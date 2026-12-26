@@ -53,6 +53,7 @@
 - [Updating](#updating)
 - [Good to know](#good-to-know)
 - [Build it by hand](#build-it-by-hand)
+- [Why not CrossOver?](#why-not-crossover)
 - [How it works](#how-it-works)
 - [Rules for forks and downstream releases](#rules-for-forks-and-downstream-releases)
 - [Credits](#credits)
@@ -285,6 +286,24 @@ mac/setup.sh /path/to/pgr4.iso        # or the folder with default.xex; ends wit
 | `mac/run.sh` | Starts the built game without the app, in a window |
 
 Everything made from your game (`pgr4/generated`, `pgr4/out`, `pgr4/assets`) is git-ignored: never commit it.
+
+---
+
+## Why not CrossOver?
+
+CrossOver and Wine run **Windows** programs, and *Project Gotham Racing 4* never came out for Windows. It is an Xbox 360 game, so there is nothing to install in CrossOver.
+
+What you could run there is a Windows program that plays the Xbox 360 version, such as an emulator. The game then goes through several layers on its way to your Mac:
+
+| | Windows emulator in CrossOver | This project |
+|---|---|---|
+| **The game's code** | PowerPC, translated to Intel code while you play, then to ARM by Rosetta | PowerPC, translated to ARM once, when you build it |
+| **Graphics** | Xbox 360 to Direct3D or Vulkan, then to Metal | Xbox 360 straight to Metal |
+| **Windows layer** | Wine | None |
+| **On your Mac** | A Windows program in a CrossOver bottle | A normal Mac app with Game Mode, MetalFX and its own graphics menu |
+| **Price** | CrossOver is a paid app | Free and open source |
+
+CrossOver is great for Windows games. For this one, a native app is the shorter way. Either way you need your own copy of the game.
 
 ---
 

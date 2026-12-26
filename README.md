@@ -105,6 +105,8 @@
    path) and double-click **Install.command**. The first time, macOS may refuse it: open **System
    Settings → Privacy & Security** and click **Open Anyway**. It builds the Zen Installer from the source
    in that folder and opens it. The launcher's Update button needs the Terminal line above.
+
+   The [Beta 1 zip](https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen/releases/tag/v1.0.0-beta.1) works the same way. VirusTotal scan of that zip: [0 of 63 detections](https://www.virustotal.com/gui/file/7f6296e1ccd20595b587eea108db6a658bf32c8fb66a2b93688c2cb68ba33547) (26 December 2026).
    </details>
 
 2. In the Zen Installer, click **Choose…** (or drop your ISO or game folder on the window), then click

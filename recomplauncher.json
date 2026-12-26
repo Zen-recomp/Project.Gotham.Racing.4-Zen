@@ -1,0 +1,34 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Project Gotham Racing 4 (Zen Recomp)",
+  "repo": "Zen-recomp/Project.Gotham.Racing.4-Zen",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your copy of Project Gotham Racing 4 (Xbox 360, .iso or folder with default.xex)",
+      "formats": [{ "type": "file", "extensions": ["iso"] }, { "type": "folder" }],
+      "check": { "ids": ["4D5307F9"] }
+    }
+  ],
+  "prepare": {
+    "program": ["recomplauncher-setup.sh"],
+    "args": ["--game={input:game}"],
+    "label": "Building the game on this Mac from your copy (5-20 minutes)",
+    "keeps_copy": true,
+    "done": ["{install}/PGR4.app/Contents/MacOS/pgr4"]
+  },
+  "start": {
+    "program": ["PGR4.app"],
+    "opens": "launcher"
+  },
+  "saves": ["{data}/user", "{data}/settings.ini"],
+  "folders": {
+    "game": [{ "path": "{data}/game" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "system": {
+    "macos": { "version": "15.2", "graphics": { "metal": "3" } }
+  }
+}

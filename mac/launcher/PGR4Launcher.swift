@@ -19,11 +19,25 @@ private let gameSHA256 = "f9a411d8f1a1a3c38bd4a5ab509b40a9bf9c07338187c66c073f04
 
 enum Places {
     static let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-    static let support = library.appendingPathComponent("Application Support/pgr4", isDirectory: true)
+    /// Set when RecompLauncher installed this app: everything the game writes stays in this folder, and updates come
+    /// from there. Without its environment (the app was opened by itself) the folder beside the app tells it.
+    static let managed: URL? = {
+        let environment = ProcessInfo.processInfo.environment
+        if let path = environment["RECOMPLAUNCHER_DATA"], !path.isEmpty { return URL(fileURLWithPath: path, isDirectory: true) }
+        let folder = Bundle.main.bundleURL.deletingLastPathComponent()
+        let data = folder.appendingPathComponent("recompdata", isDirectory: true)
+        let files = FileManager.default
+        guard files.fileExists(atPath: folder.appendingPathComponent("recomplauncher.json").path),
+              files.fileExists(atPath: data.appendingPathComponent("built.txt").path) else { return nil }
+        return data
+    }()
+    static let isManaged = managed != nil || ProcessInfo.processInfo.environment["RECOMPLAUNCHER"] == "1"
+    static let support = managed ?? library.appendingPathComponent("Application Support/pgr4", isDirectory: true)
     /// The SDK's app.user_root, {app.root}/user: profile, saved games, achievements.
     static let user = support.appendingPathComponent("user", isDirectory: true)
     static let backups = support.appendingPathComponent("Saved game backups", isDirectory: true)
-    static let logs = library.appendingPathComponent("Logs/PGR4", isDirectory: true)
+    static let logs = managed?.appendingPathComponent("logs", isDirectory: true)
+        ?? library.appendingPathComponent("Logs/PGR4", isDirectory: true)
     static let liveLog = logs.appendingPathComponent("live.log")
     static let crashes = library.appendingPathComponent("Logs/DiagnosticReports", isDirectory: true)
     /// Read at the start: an update moves this app to the Trash and puts the new one in its place.
@@ -36,6 +50,7 @@ enum Places {
     }()
     static let settings = settingsOverride.map { URL(fileURLWithPath: $0) } ?? support.appendingPathComponent("settings.ini")
     static let repository: URL? = {
+        if isManaged { return app.deletingLastPathComponent() }
         let path = AppInfo.value("PGR4RepoRoot")
         return path.isEmpty ? nil : URL(fileURLWithPath: path, isDirectory: true)
     }()
@@ -1239,7 +1254,10 @@ final class LauncherModel: ObservableObject {
         menuHelpSeen = values["launcher_menu_help"] == "1"
         hdTextures = values["hd_textures"] != "0"
         keys = KeyMap.load(values)
-        let root = values["game_root"] ?? ""
+        var root = values["game_root"] ?? ""
+        // RecompLauncher can move the whole folder.
+        if Places.managed != nil, !FileManager.default.fileExists(atPath: root + "/default.xex"),
+           FileManager.default.fileExists(atPath: DiscCopy.target.path + "/default.xex") { root = DiscCopy.target.path }
         if root != gameRoot || root.isEmpty { game = .none }
         gameRoot = root
 
@@ -1497,7 +1515,8 @@ final class LauncherModel: ObservableObject {
         environment["MTL_HUD_ENABLED"] = metalHud ? "1" : nil
         environment["SDL_VIDEO_MAC_FULLSCREEN_SPACES"] = "1"  // Game Mode needs a real full screen space
         if detailedLog { environment["PGR4_LIVE_LOG"] = Places.liveLog.path }
-        if let path = Places.settingsOverride { environment["PGR4_SETTINGS"] = path }
+        if Places.settingsOverride != nil || Places.managed != nil { environment["PGR4_SETTINGS"] = Places.settings.path }
+        if let data = Places.managed { environment["PGR4_CACHE"] = data.appendingPathComponent("cache").path }
         game.environment = environment
         game.standardInput = FileHandle.nullDevice
         game.standardOutput = output
@@ -1660,6 +1679,10 @@ final class LauncherModel: ObservableObject {
 
     /// Once a day by itself and then silent, or when the player asks.
     func checkForUpdate(asked: Bool) {
+        if Places.isManaged {
+            if asked { show("Updates come from RecompLauncher", "It keeps this game up to date.") }
+            return
+        }
         if updating != nil || updateDone {
             present(.update)
             return

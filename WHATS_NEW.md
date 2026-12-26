@@ -1,5 +1,9 @@
 # What's new
 
+## Beta 2
+
+- RecompLauncher support: pick your copy of the game there, and it builds and starts PGR4 for you.
+
 ## Beta 1
 
 - Project Gotham Racing 4 as a native app for Macs with Apple silicon, drawn with Metal.

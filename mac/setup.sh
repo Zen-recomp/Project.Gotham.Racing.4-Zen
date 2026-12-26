@@ -19,7 +19,7 @@ SDK_SHA=d1d85855060bad682fdb0a8d28c9987b29e2fcc4ba2d8a0ef7c24359de5c90eb
 XEX_SHA=f9a411d8f1a1a3c38bd4a5ab509b40a9bf9c07338187c66c073f0493b89f423e  # also in PGR4Launcher.swift, ZenInstaller.swift
 SDK_DIR="$ROOT/tools/rexglue-mac"; SDK="$SDK_DIR/mac-arm64"
 OUT="$ROOT/pgr4/out"; O="$OUT/mac_pgo"; GEN="$ROOT/pgr4/generated"; PROFILE="$ROOT/pgo/pgr4.profdata"
-SUPPORT="$HOME/Library/Application Support/pgr4"; COPY="$SUPPORT/game"; PART="$SUPPORT/game.setup-part"
+SUPPORT="${PGR4_SUPPORT:-$HOME/Library/Application Support/pgr4}"; COPY="$SUPPORT/game"; PART="$SUPPORT/game.setup-part"
 SETTINGS="${PGR4_SETTINGS:-$SUPPORT/settings.ini}"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }

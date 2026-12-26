@@ -12,13 +12,17 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-Beta%201-d61420" alt="Beta 1">
+  <img src="https://img.shields.io/badge/release-Beta%202-d61420" alt="Beta 2">
   <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-black?logo=apple" alt="macOS Apple Silicon">
   <img src="https://img.shields.io/badge/renderer-native%20Metal-blue" alt="Native Metal">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
   <a href="https://buymeacoffee.com/zenrecomp">
     <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee">
   </a>
+</p>
+
+<p align="center">
+  <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 </p>
 
 **Project.Gotham.Racing.4-Zen** turns the game's own PowerPC program into native ARM64 code on your Mac: **no emulator, no Rosetta, no Wine, no virtual machine**. A **Metal** renderer written for this game draws it at **60 frames a second**, from 720p up to 4K, and a small launcher does the rest.
@@ -38,7 +42,7 @@
 
 **This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how this game draws. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
 
-**This is Beta 1.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
+**This is Beta 2.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
 
@@ -108,7 +112,13 @@
    Settings → Privacy & Security** and click **Open Anyway**. It builds the Zen Installer from the source
    in that folder and opens it. The launcher's Update button needs the Terminal line above.
 
-   The [Beta 1 zip](https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen/releases/tag/v1.0.0-beta.1) works the same way. VirusTotal scan of that zip: [0 of 63 detections](https://www.virustotal.com/gui/file/7f6296e1ccd20595b587eea108db6a658bf32c8fb66a2b93688c2cb68ba33547) (26 December 2026).
+   The [Beta 2 zip](https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen/releases/tag/v1.0.0-beta.2) works the same way.
+   </details>
+
+   <details><summary>With RecompLauncher</summary>
+
+   Pick your ISO or game folder in [RecompLauncher](https://recomplauncher.com). It builds the game, starts it and
+   brings new versions. Saves, settings and logs stay in the game's folder there (`recompdata`).
    </details>
 
 2. In the Zen Installer, click **Choose…** (or drop your ISO or game folder on the window), then click

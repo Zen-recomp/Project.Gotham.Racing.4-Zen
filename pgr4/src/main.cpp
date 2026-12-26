@@ -38,7 +38,8 @@ class Pgr4App : public rex::app::TitleApp {
       if (auto window = GetUI().GetNativeWindow()) layer = window->layer;
     }
     const char* home = std::getenv("HOME");
-    const std::string cache = home ? std::string(home) + "/Library/Caches/pgr4" : "";
+    std::string cache = home ? std::string(home) + "/Library/Caches/pgr4" : "";
+    if (const char* folder = std::getenv("PGR4_CACHE"); folder && *folder) cache = folder;
     auto& space = static_cast<rex::kernel::GuestAddressSpace&>(title.GetGuestHeap());
     if (!pgr4::gfx::StartLive(space, layer, 1280, 720, cache))
       std::fprintf(stderr, "PGR4: the native renderer is off\n");

@@ -41,6 +41,12 @@ while [ $# -gt 0 ]; do
 done
 if [ -z "$DEST" ] && [ -f "$OUT/app_folder.txt" ]; then DEST="$(cat "$OUT/app_folder.txt")"; fi
 [ -n "$DEST" ] || DEST="$HOME/Applications"
+mkdir -p "$DEST" 2>/dev/null && [ -w "$DEST" ] || die "cannot write to $DEST: choose another folder"
+
+# One build at a time.
+mkdir -p "$OUT"; OTHER="$(cat "$OUT/setup.pid" 2>/dev/null || true)"
+if [ -n "$OTHER" ] && ps -ww -p "$OTHER" -o args= 2>/dev/null | grep -q 'mac/setup\.sh'; then die "a build is already running"; fi
+echo $$ > "$OUT/setup.pid"
 
 # ---------------------------------------------------------------------------------------------------------------------
 say "Checking this Mac"
@@ -81,6 +87,12 @@ else
     if [ -n "$g" ] && is_game "$g"; then GAME="$(cd "$g" && pwd -P)"; break; fi
   done
   [ -n "$GAME" ] || die "the game was not found. Give your disc image or game folder:  mac/setup.sh /path/to/game.iso   (if it is on another disk, connect the disk)"
+fi
+
+# A copy that was cut short does not stay behind.
+if [ "$FROM_ISO" = 1 ]; then
+  rm -rf "$PART"
+  trap 'rm -rf "$PART"' EXIT; trap 'exit 143' TERM INT HUP
 fi
 
 # Free space, in MB. The disc's files are 6200 MB, SDK, generated code, compiler files and app stay below 2500 MB.
@@ -202,11 +214,12 @@ else
   printf '%s\n' "$APP_SUM" > "$OUT/app.txt"
 fi
 
-# The launcher finds the game by itself, unless the player already chose one.
-if [ ! -f "$SETTINGS" ] || ! grep -q '^[[:space:]]*game_root[[:space:]]*=[[:space:]]*[^[:space:]]' "$SETTINGS"; then
+# The launcher finds the game by itself, unless the player already chose one that is still there.
+CHOSEN="$(sed -n 's/^[[:space:]]*game_root[[:space:]]*=[[:space:]]*//p' "$SETTINGS" 2>/dev/null | tr -d '\r' | tail -1 || true)"
+if [ -z "$CHOSEN" ] || ! is_game "$CHOSEN"; then
   mkdir -p "$(dirname "$SETTINGS")"
-  if [ -s "$SETTINGS" ] && [ -n "$(tail -c 1 "$SETTINGS")" ]; then printf '\n' >> "$SETTINGS"; fi
-  printf 'game_root=%s\n' "$GAME" >> "$SETTINGS"
+  { sed '/^[[:space:]]*game_root[[:space:]]*=/d' "$SETTINGS" 2>/dev/null || true; printf 'game_root=%s\n' "$GAME"; } > "$SETTINGS.setup"
+  mv "$SETTINGS.setup" "$SETTINGS"
 else echo "The launcher keeps the game folder that is already set."; fi
 say "Done"
 echo "PGR4 is in $DEST"

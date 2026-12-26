@@ -116,6 +116,7 @@ codesign --force --sign - "$NEW"
 codesign --verify --deep --strict "$NEW" || die "the signature is not valid"
 
 check_old
+trap '' TERM INT HUP  # from here to the end nothing is cut short
 # Two renames on one disk; if the second one fails, the old app comes back.
 if [ -e "$APP" ]; then
   mv "$APP" "$TMP/old.app"

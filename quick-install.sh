@@ -51,7 +51,9 @@ main() {
     echo "A window asks to install them: click Install and agree. This script waits until they are in."
     xcode-select --install >/dev/null 2>&1 || true
     local waited=0
-    until have_clt; do
+    # The compilers and the macOS SDK arrive one after the other.
+    until have_clt && xcrun --find git >/dev/null 2>&1 && clang --version >/dev/null 2>&1 &&
+          echo 'import SwiftUI' | swiftc -typecheck - >/dev/null 2>&1; do
       sleep 10; waited=$((waited + 10))
       [ "$waited" -lt 3600 ] || die "the Command Line Tools did not finish installing. Install them, then run this again."
     done

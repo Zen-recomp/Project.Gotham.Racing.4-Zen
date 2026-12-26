@@ -55,7 +55,7 @@ inline float ScreenRenderScale(uint32_t drawable_w, uint32_t drawable_h) {
 
 // The game shifts some full-screen pictures by half of its own pixel, as Direct3D 9 needs it. Above 720p that
 // is more than half a rendered pixel, so nothing covers the first ones at the left and top. How many to
-// replace by their neighbour; one more after a sharpening upscaler, which spreads them.
+// replace by their neighbour; more after a sharpening upscaler, which spreads them.
 inline float UncoveredEdge(uint32_t picture_w, uint32_t game_w, bool upscaled) {
   if (!game_w || picture_w <= game_w) return 0;
   const float scale = float(picture_w) / float(game_w);

@@ -76,6 +76,7 @@ final class InstallerModel: ObservableObject {
             repoRoot = URL(fileURLWithPath: path)
         }
         checkMac()
+        rememberLastTime()
         // Unattended use: "Zen Installer.app" --args --game /path/to/game.iso [--build]
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--game"), i + 1 < args.count {
@@ -83,6 +84,19 @@ final class InstallerModel: ObservableObject {
             if args.contains("--build") {
                 DispatchQueue.main.async { [weak self] in self?.build() }
             }
+        }
+    }
+
+    /// The app folder and the game of an earlier build, so that the install line also updates.
+    private func rememberLastTime() {
+        guard let root = repoRoot else { return }
+        if let folder = try? String(contentsOf: root.appendingPathComponent("pgr4/out/app_folder.txt"), encoding: .utf8) {
+            destination = URL(fileURLWithPath: folder.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        for path in [root.path + "/pgr4/assets", home + "/Library/Application Support/pgr4/game"]
+        where gameURL == nil && FileManager.default.fileExists(atPath: path + "/default.xex") {
+            setGame(URL(fileURLWithPath: path).resolvingSymlinksInPath())
         }
     }
 
@@ -498,7 +512,7 @@ struct InstallerView: View {
             .background(Color(nsColor: .textBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .frame(minHeight: 240)
-            .onChange(of: model.log.count) { _ in
+            .onChange(of: model.log.count) {
                 proxy.scrollTo(min(model.log.count, 600) - 1, anchor: .bottom)
             }
         }
@@ -508,7 +522,7 @@ struct InstallerView: View {
 @main
 struct ZenInstallerApp: App {
     var body: some Scene {
-        WindowGroup("Zen Installer") {
+        Window("Zen Installer", id: "main") {
             InstallerView()
         }
         .windowResizability(.contentSize)

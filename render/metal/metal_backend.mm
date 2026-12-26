@@ -2197,6 +2197,7 @@ class MetalBackend final : public pgr4::gfx::IBackend {
     u.gamma = 1.0f;
     u.exp_scale = exp_scale;
     u.flags = present_flags;
+    if (upscaled_picture) u.flags |= 4u;
     if (rendered_w > src_w) u.edge = UncoveredEdge(uint32_t(src_tex.width), src_w, upscaled_picture);
 
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:rpd];

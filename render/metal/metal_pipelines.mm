@@ -58,10 +58,10 @@ fragment float4 present_ps(PresentOut in [[stage_in]],
   float2 uv = in.uv;
   if (u.edge > 0.0f) {
     float2 pixel = 1.0f / float2(src.get_width(), src.get_height());
-    uv = clamp(uv, (u.edge + 0.5f) * pixel, 1.0f - 1.5f * pixel);
+    uv = clamp(uv, (u.edge + 0.5f) * pixel, 1.0f - (u.flags & 4u ? u.edge + 0.5f : 1.5f) * pixel);
   }
   float4 c = src.sample(samp, uv);
-  if (u.flags != 0u || u.exp_scale != 1.0f) {
+  if ((u.flags & 3u) != 0u || u.exp_scale != 1.0f) {
     c *= u.exp_scale;
     if (u.flags & 1u) c = c.bgra;
     if (u.flags & 2u) c = clamp(select(c, float4(0.0f), isnan(c)), 0.0f, 1.0f);

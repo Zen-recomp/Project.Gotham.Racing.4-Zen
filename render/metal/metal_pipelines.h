@@ -22,7 +22,7 @@ struct PresentUniforms {
   float offset[2];
   float gamma;
   float exp_scale;  // 1.0f normally; exp2(exp_bias) when folding final resolve into present
-  uint32_t flags;   // bit 0: swap_rb, bit 1: clamp_unorm (NaN -> 0, [0, 1])
+  uint32_t flags;   // bit 0: swap_rb, bit 1: clamp_unorm (NaN -> 0, [0, 1]), bit 2: `edge` on all sides
   float edge;       // pixels at the left and top (1 at the right and bottom) that repeat their neighbour, 0 = none
 };
 static_assert(sizeof(PresentUniforms) == 32);

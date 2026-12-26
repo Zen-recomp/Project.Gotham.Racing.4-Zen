@@ -182,7 +182,7 @@ for pch in pch_files:
     if MARKER_BEGIN in text and MARKER_END in text:
         b = text.index(MARKER_BEGIN)
         e = text.index(MARKER_END) + len(MARKER_END)
-        new_text = text[:b].rstrip("\n") + "\n" + PCH_SNIPPET.lstrip("\n") + text[e:].lstrip("\n")
+        new_text = text[:b].rstrip("\n") + "\n" + PCH_SNIPPET.rstrip("\n") + text[e:]
     else:
         new_text = text.rstrip("\n") + "\n" + PCH_SNIPPET
     if new_text != text:

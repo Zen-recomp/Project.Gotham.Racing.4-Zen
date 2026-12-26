@@ -1,0 +1,52 @@
+name: Report a problem
+description: Something in the game, the launcher or the installer is not right.
+labels: [problem]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping! The easiest way is **Report a problem** in the launcher: it makes a report without personal data.
+        Please never attach game files, disc images, `default.xex` or the built app. Requests for game downloads are closed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you see, and what did you expect? A screenshot helps.
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [In the game, Launcher, Installer or build, Update]
+    validations: { required: true }
+  - type: input
+    id: place
+    attributes:
+      label: Place in the game
+      description: City, weather, event, car or bike, and whether it happens every time.
+  - type: input
+    id: mac
+    attributes:
+      label: Your Mac
+      placeholder: MacBook Air M1, 8 GB, macOS 26.3
+    validations: { required: true }
+  - type: input
+    id: settings
+    attributes:
+      label: Version and settings
+      placeholder: Beta 1, 1080p, 60 fps, HD textures on, Xbox controller
+  - type: textarea
+    id: report
+    attributes:
+      label: The launcher's report
+      description: |
+        Paste the text the launcher made. For a problem with the build, paste the end of `~/Library/Logs/Zen Installer.log`.
+        Look through it first and remove anything you do not want to share.
+      render: text
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you send
+      options:
+        - label: I play my own copy of the game, and no game files are attached.
+          required: true

@@ -1,0 +1,136 @@
+# Sample immediately before the statistics hook. Read the interval after its override.
+[[midasm_hook]]
+address = 0x82695E28
+name = "Pgr4FrameTick"
+registers = []
+
+[[midasm_hook]]
+address = 0x826957F0
+name = "Pgr4TimeInterval"
+registers = ["r10"]
+
+[[midasm_hook]]
+address = 0x827A4990
+name = "Pgr4TimeLook"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x827A52E0
+name = "Pgr4TimeHead"
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x827A4548
+name = "Pgr4TimeChase"
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x827A7734
+name = "Pgr4TimeShake"
+registers = ["f13", "f12"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8232001C
+name = "Pgr4TimeExhaust"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x828249F0
+name = "Pgr4TimeBlur"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8266841C
+name = "Pgr4TimeMusicOut"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x826684D4
+name = "Pgr4TimeMusicIn"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8266857C
+name = "Pgr4TimeMusicRise"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82667C08
+name = "Pgr4TimeStop"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82494618
+name = "Pgr4TimeRagdoll"
+registers = ["f0"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8279C550
+name = "Pgr4TimeZoom"
+registers = ["f28"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8279D048
+name = "Pgr4TimePhoto"
+registers = ["f12"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x823B9C50
+name = "Pgr4TimeCrowd"
+registers = ["r10", "r8"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x823B9C68
+name = "Pgr4TimeReload"
+registers = ["r9", "r10"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x82656578
+name = "Pgr4TimeSound"
+registers = ["r11"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x822EF084
+name = "Pgr4TimeKeys"
+registers = ["f13"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x825F539C
+name = "Pgr4TimeStick"
+registers = ["f10"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x825F540C
+name = "Pgr4TimeLeft"
+registers = ["f12"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x825F546C
+name = "Pgr4TimeRight"
+registers = ["f12", "r30"]
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x8247AF80
+name = "Pgr4TimeAcceleration"
+registers = ["f1"]
+after_instruction = true

@@ -1,0 +1,30 @@
+# Codegen overrides for the plain disc executable (0.0.0.1).
+# C++ exception layout: a parent's epilogue sits after its catch funclets, and the last funclet's
+# .pdata range swallows it. Trim the funclet and give the epilogue back to the parent.
+[functions]
+0x82704DD0 = { end = 0x82704E30 }
+0x82704E30 = { parent = 0x827049D0, end = 0x82704E50 }
+0x82746C24 = { end = 0x82746C84 }
+0x82746C84 = { parent = 0x82746820, end = 0x82746CA4 }
+0x827561B4 = { end = 0x82756214 }
+0x82756214 = { parent = 0x82755DB0, end = 0x82756234 }
+
+# Frame hook, before `bl VdSwap`: frame counter, pacing stats and frame dumps (src/pgr4_hooks.cpp).
+[[midasm_hook]]
+address = 0x82695E2C
+name = "Pgr4OnSwap"
+registers = ["r4"]
+
+# D3D present interval (2 = 30 fps). src/pgr4_hooks.cpp may replace it.
+[[midasm_hook]]
+address = 0x826957EC
+name = "Pgr4PresentInterval"
+registers = ["r10"]
+after_instruction = true
+
+# C library, start of per-thread data: r3 = the thread's stored pointer to TlsGetValue, called next.
+# Another write to the slot would end the game here, so src/pgr4_hooks.cpp checks it.
+[[midasm_hook]]
+address = 0x828ACE5C
+name = "Pgr4ThreadDataGetter"
+registers = ["r3", "r13"]

@@ -1,0 +1,78 @@
+// pgr4 - ReXGlue Recompiled Project
+
+#include <rex/app/title_app.h>
+
+#include <rex/kernel/heap.h>
+#include <rex/ui/ui_system.h>
+
+#ifdef PGR4_METAL
+#include <unistd.h>
+#endif
+
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+#include "generated/default/pgr4_init.h"
+#include "live.h"
+#include "menu_ui.h"
+#include "script_pad.h"
+
+class Pgr4App : public rex::app::TitleApp {
+ public:
+  Pgr4App() : TitleApp("pgr4", kPPCImageConfig) {}
+
+ protected:
+  void OnRegisterModules(std::vector<rex::IModule*>& modules) override {
+    TitleApp::OnRegisterModules(modules);
+    modules.push_back(&script_pad_);
+  }
+
+  rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
+    started_ = true;
+    pgr4::StartMenu(GetUI(), GetInput());
+#ifdef PGR4_METAL
+    pgr4::gfx::StopLive(false);  // the title was restarted
+    void* layer = nullptr;
+    if (GetUI().HasWindow()) {
+      if (auto window = GetUI().GetNativeWindow()) layer = window->layer;
+    }
+    const char* home = std::getenv("HOME");
+    const std::string cache = home ? std::string(home) + "/Library/Caches/pgr4" : "";
+    auto& space = static_cast<rex::kernel::GuestAddressSpace&>(title.GetGuestHeap());
+    if (!pgr4::gfx::StartLive(space, layer, 1280, 720, cache))
+      std::fprintf(stderr, "PGR4: the native renderer is off\n");
+#endif
+    return TitleApp::OnTitleLaunch(title);
+  }
+  // Shutdown unloads the title, and frees its memory, before it calls OnShutdown.
+  void OnRun() override {
+    const bool played = started_ && !rex::app::IsShutdownRequested();
+    TitleApp::OnRun();
+    pgr4::StopMenu();
+#ifdef PGR4_METAL
+    pgr4::gfx::StopLive(true);
+    // The runtime now stops the game's threads by throwing rex::ThreadStop through them. Its Mac
+    // libraries each have a private copy of that type, so one thrown in librexxam is never caught in
+    // librexkernel and ends the process with a crash report. Nothing but the log is written after this
+    // point, so leave here. A recording for PGO is written by a normal exit.
+    if (played && !std::getenv("LLVM_PROFILE_FILE")) {
+      std::fflush(nullptr);
+      _exit(0);
+    }
+#endif
+  }
+  void OnShutdown() override {
+    pgr4::StopMenu();
+#ifdef PGR4_METAL
+    pgr4::gfx::StopLive(false);
+#endif
+    TitleApp::OnShutdown();
+  }
+
+ private:
+  bool started_ = false;
+  pgr4::ScriptPadProvider script_pad_;
+};
+
+REX_TITLE_APP(Pgr4App)

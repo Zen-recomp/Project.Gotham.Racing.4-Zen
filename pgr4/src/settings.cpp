@@ -103,6 +103,14 @@ Settings ParseSettings(std::string_view text) {
   s.hd_pack = last("hd_pack");
   ReadChoice(last("menu_opened"), {0, 1}, s.menu_opened);
   s.picture_fill = last("picture") == "fill";
+  std::string name;
+  for (char c : last("player_name")) {
+    const bool good = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' ||
+                      c == '-' || c == '_' || c == '.';
+    if (good && name.size() < 15 && !(name.empty() && c == ' ')) name += c;
+  }
+  while (name.ends_with(' ')) name.pop_back();
+  if (!name.empty()) s.player_name = name;
   return s;
 }
 

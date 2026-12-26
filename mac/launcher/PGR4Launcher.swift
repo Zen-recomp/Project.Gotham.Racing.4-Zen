@@ -279,6 +279,21 @@ enum Choices {
     }
 }
 
+// MARK: - The player's name
+
+/// As pgr4/src/settings.cpp reads it. Empty = the game's own choice.
+enum PlayerName {
+    static let standard = "Zen"
+
+    static func allowed(_ text: String) -> String {
+        String(text.unicodeScalars.filter {
+            $0.isASCII && ($0.properties.isAlphabetic || $0.properties.numericType != nil || " -_.".unicodeScalars.contains($0))
+        }.prefix(15).map { Character($0) })
+    }
+
+    static func clean(_ text: String) -> String { allowed(text.trimmingCharacters(in: .whitespaces)).trimmingCharacters(in: .whitespaces) }
+}
+
 // MARK: - Controls
 
 /// What the two buttons that open the graphics menu are called. The SDK takes a controller's buttons by their place:
@@ -631,6 +646,7 @@ enum Scrubber {
         if let name = SCDynamicStoreCopyComputerName(nil, nil) as String? { who.names.append(name) }
         if let name = SCDynamicStoreCopyLocalHostName(nil) as String? { who.names.append(name) }
         who.names += [NSUserName(), NSFullUserName()]
+        if let name = settings["player_name"], name != PlayerName.standard { who.names.append(name) }
         let disks = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeNameKey],
                                                            options: [.skipHiddenVolumes]) ?? []
         for disk in disks {
@@ -781,11 +797,11 @@ struct Report: Sendable {
         Screen: \(screen)
         """, who)
 
-        let personal = ["game_root", "hd_pack"]
+        let personal = ["game_root", "hd_pack", "player_name"]
         let settings = values.filter { !personal.contains($0.key) }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
         var parts = [summary, "--- Settings ---\n" + settings.joined(separator: "\n")]
         if let run {
-            let crash = CrashFile.find(run, wait: crashed ? 15 : 0)
+            let crash = CrashFile.find(run, wait: crashed ? 45 : 0)
             if crashed || crash != nil {
                 parts.append("--- Crash ---\n" + String((crash ?? "macOS has written no crash file.").prefix(12_000)))
             }
@@ -1108,6 +1124,8 @@ final class LauncherModel: ObservableObject {
     @Published private(set) var stretched = false
     @Published private(set) var metalHud = false
     @Published private(set) var detailedLog = false
+    @Published var playerName = "" { didSet { savePlayerName() } }
+    private var savedName = ""
     @Published private(set) var hdTextures = true
     @Published private(set) var hdPack = HDPack.none
     @Published private(set) var hasHDPath = false
@@ -1216,6 +1234,8 @@ final class LauncherModel: ObservableObject {
         stretched = values["picture"] == "fill"
         metalHud = values["metal_hud"] == "1"
         detailedLog = values["launcher_debug"] == "1"
+        savedName = PlayerName.clean(values["player_name"] ?? "")
+        if PlayerName.clean(playerName) != savedName { playerName = savedName }
         menuHelpSeen = values["launcher_menu_help"] == "1"
         hdTextures = values["hd_textures"] != "0"
         keys = KeyMap.load(values)
@@ -1230,6 +1250,14 @@ final class LauncherModel: ObservableObject {
         let found = FileManager.default.fileExists(atPath: path.isEmpty ? standard : path, isDirectory: &isFolder)
         hdPack = found && !isFolder.boolValue ? .installed : (path.isEmpty ? .none : .missing)
         checkGame()
+    }
+
+    /// While the player types. Setting `playerName` in its own didSet does not call it again.
+    private func savePlayerName() {
+        let typed = PlayerName.allowed(playerName)
+        if typed != playerName { playerName = typed }
+        let name = PlayerName.clean(typed)
+        if name != savedName { save("player_name", name) }
     }
 
     func save(_ pairs: [SettingsFile.Pair]) {
@@ -2071,6 +2099,13 @@ struct MoreOptions: View {
         VStack(alignment: .leading, spacing: 16) {
             Card("Picture") { pictureRows }
             Card("Game") {
+                Row("person", "Player name", "Shown in the game, up to 15 letters") {
+                    TextField("Player name", text: $model.playerName, prompt: Text(PlayerName.standard))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 150)
+                }
+                Divider()
                 Row("gamecontroller", "Controls", controlText) {
                     Button("Show…") { model.sheet = .controls }
                 }
@@ -2663,6 +2698,7 @@ enum SelfTest {
     private static func settings(_ check: Check) {
         let old = "# note\nfps=30\ngame_root=/a b/c=d\nother=1\nfps=90\n"
         let values = SettingsFile.values(in: old)
+        check(PlayerName.clean("  Max_1! P. 23456789") == "Max_1 P. 234567" && PlayerName.clean("  ") == "", "player name")
         check(values["fps"] == "90" && values["game_root"] == "/a b/c=d", "reading settings")
         let new = SettingsFile.merge(old, [("fps", "60"), ("msaa", "4")])
         check(new == "# note\nfps=60\ngame_root=/a b/c=d\nother=1\nfps=60\nmsaa=4\n", "changing settings: \(new)")

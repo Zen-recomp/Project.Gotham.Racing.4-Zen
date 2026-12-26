@@ -7,6 +7,7 @@
 - A graphics menu inside the game: press **M**, or hold **Back** and press **Y** on a controller. 720p to 4K, anti-aliasing, texture sharpness, MetalFX and HD textures, changed while you play.
 - A launcher that reads your disc image or game folder, updates itself and shows what is new.
 - Clean picture edges at every resolution, and an installer that remembers your game and app folder.
+- Your own player name in the game: **More options → Player name** in the launcher.
 - Xbox and PlayStation controllers, or the keyboard.
 - One line in Terminal builds it all from your own copy of the game.
 - This is a beta: if something looks wrong, tell us with **Report a problem** in the launcher. Thank you for playing!

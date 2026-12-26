@@ -70,7 +70,7 @@
 | **Graphics menu in the game** | <kbd>M</kbd>, or hold <kbd>Back</kbd> and press <kbd>Y</kbd>. Every change shows at once. |
 | **HD textures** | Reads the optional texture pack of another project, see [HD textures](#hd-textures-optional). |
 | **Controllers and keyboard** | Xbox, PlayStation and other controllers macOS knows, over USB or Bluetooth, or the keyboard. |
-| **Launcher** | Takes your ISO or game folder, suggests graphics for your Mac, sets the frame rate and your own keys, backs up your saves, updates the game and makes problem reports. Works with macOS **Game Mode**. |
+| **Launcher** | Takes your ISO or game folder, suggests graphics for your Mac, sets the frame rate, your player name and your own keys, backs up your saves, updates the game and makes problem reports. Works with macOS **Game Mode**. |
 | **Easy build** | One line in Terminal. Needs only Apple's free Command Line Tools: no Xcode, no Homebrew. |
 
 <p align="center">
@@ -219,7 +219,7 @@ A normal DVD drive cannot read the game part of an Xbox 360 disc. These can, wit
 
 ## Controls
 
-Connect a controller over Bluetooth or USB before or while you play. The keyboard acts as a controller too. These are its keys at the start; the launcher changes them under **More options → Controls**:
+Connect a controller over Bluetooth or USB before or while you play. The keyboard acts as a controller too. These are its keys at the start; the launcher changes them under **More options → Controls**. Your **player name** in the game is there too:
 
 | Controller | Keyboard | | Controller | Keyboard |
 |---|---|---|---|---|

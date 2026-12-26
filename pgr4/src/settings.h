@@ -14,12 +14,15 @@
 
 namespace pgr4 {
 
+inline constexpr std::string_view kPlayerName = "Zen";
+
 struct Settings {
   gfx::GraphicsSettings graphics;
   uint32_t fps = 60;  // 30, 60, 90, 120, or 0 = the highest rate of the display
   bool fullscreen = true;
   std::string game_root, hd_pack;
   bool menu_opened = false;  // the game's own key: the player has opened the settings menu, so the hint can stop
+  std::string player_name{kPlayerName};  // what the game calls the player: at most 15 letters, digits, spaces, - _ .
   bool picture_fill = false;  // picture = fit | fill: stretch the picture over the black bars
 };
 

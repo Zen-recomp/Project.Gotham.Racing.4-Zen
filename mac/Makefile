@@ -47,7 +47,7 @@ REGF := -arch arm64 $(CPU_FLAG) -mmacosx-version-min=14.0 -O1 -DNDEBUG $(OPT_DEF
   -DPGR4_METAL=1 -I$(ROOT)/pgr4 -I$(ROOT)/pgr4/src -I$(G) -g0 -w
 
 GEN  := $(patsubst $(G)/%.cpp,$(O)/gen/%.o,$(wildcard $(G)/*.cpp))
-HOST := $(patsubst %,$(O)/host/%.o,main pgr4_hooks gfx_hooks guest_state live frame_time settings menu menu_ui overlay_convert)
+HOST := $(patsubst %,$(O)/host/%.o,main pgr4_hooks gfx_hooks guest_state live frame_time player_name settings menu menu_ui overlay_convert)
 RND  := $(patsubst %,$(O)/render/%.o,shader/translate metal/metal_textures metal/metal_resolve metal/metal_pipelines metal/metal_overlay metal/metal_backend \
   metal/core/texture_layout metal/core/primitive_conv metal/core/pipeline_state metal/core/rt_tracker metal/core/hd_hash metal/core/hd_pack)
 DEP  := $(GEN:.o=.d) $(HOST:.o=.d) $(RND:.o=.d)

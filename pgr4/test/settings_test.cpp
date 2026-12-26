@@ -17,6 +17,8 @@ static int TestText() {
   Settings s = ParseSettings("");
   CHECK(s.graphics.render_scale == 1 && s.graphics.msaa == 0 && s.graphics.anisotropy == 0);
   CHECK(s.graphics.upscaler == Upscaler::kBilinear && s.graphics.hd_textures);
+  CHECK(s.player_name == "Zen" && ParseSettings("player_name= Max_1! P. 23456789\n").player_name == "Max_1 P. 234567");
+  CHECK(ParseSettings("player_name=  \n").player_name == "Zen");
   CHECK(s.fps == 60 && s.fullscreen && s.game_root.empty() && s.hd_pack.empty() && !s.menu_opened);
 
   s = ParseSettings(

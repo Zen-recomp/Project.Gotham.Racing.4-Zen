@@ -16,6 +16,7 @@
 #include "generated/default/pgr4_init.h"
 #include "live.h"
 #include "menu_ui.h"
+#include "music.h"
 #include "script_pad.h"
 
 class Pgr4App : public rex::app::TitleApp {
@@ -31,6 +32,7 @@ class Pgr4App : public rex::app::TitleApp {
   rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
     started_ = true;
     pgr4::StartMenu(GetUI(), GetInput());
+    pgr4::StartMusic(title, GetAudio());
 #ifdef PGR4_METAL
     pgr4::gfx::StopLive(false);  // the title was restarted
     void* layer = nullptr;
@@ -51,6 +53,7 @@ class Pgr4App : public rex::app::TitleApp {
     const bool played = started_ && !rex::app::IsShutdownRequested();
     TitleApp::OnRun();
     pgr4::StopMenu();
+    pgr4::StopMusic();
 #ifdef PGR4_METAL
     pgr4::gfx::StopLive(true);
     // The runtime now stops the game's threads by throwing rex::ThreadStop through them. Its Mac
@@ -65,6 +68,7 @@ class Pgr4App : public rex::app::TitleApp {
   }
   void OnShutdown() override {
     pgr4::StopMenu();
+    pgr4::StopMusic();
 #ifdef PGR4_METAL
     pgr4::gfx::StopLive(false);
 #endif

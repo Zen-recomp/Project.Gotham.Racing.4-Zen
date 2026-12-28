@@ -56,7 +56,7 @@ PERSONAL = {
     "address": re.compile(r"(?<![\d.])(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d{1,3}){2,3}(?![\d.])"),
 }
 GAME_NAMES = re.compile(
-    r"(^|/)(generated|assets|disc|out|work|logs|agents|rexglue-mac|__pycache__)/"
+    r"(^|/)(generated|assets|disc|out|work|logs|agents|rexglue-mac|ffmpeg-mac|__pycache__)/"
     r"|\.(xexp?|x?iso|god|pak|dds|xma|wmv|bik|xui|xzp|pgr4cap|gputrace|metallib|metalar|air|app|dylib|a|o|obj|exe|dll|pch|profraw|"
     r"log|live|ips|dmp|zip|7z|rar|dmg|pem|key|p12)(/|$)"
     r"|(^|/)(vertex_layouts\.txt|pgr4_pipelines\.bin|settings\.ini|script_pad\.txt|STATUS\.md|CLAUDE\.md|\.env.*|\.DS_Store"
@@ -189,7 +189,7 @@ for name in files:
         tries = [os.path.normpath(os.path.join(p, inc)).replace("\\", "/") for p in [os.path.dirname(name), *places]]
         if not any(t in known for t in tries) and not inc.startswith(("generated/", "pgr4_", "rex/")):
             bad(name, f"includes {inc}, which is missing")
-for need in ("README.md", "LICENSE", "WHATS_NEW.md", "quick-install.sh", "Install.command", "mac/Makefile", "mac/setup.sh", "mac/update.sh",
+for need in ("README.md", "LICENSE", "WHATS_NEW.md", "quick-install.sh", "Install.command", "mac/Makefile", "mac/setup.sh", "mac/ffmpeg.sh", "mac/update.sh",
              "mac/data/shader_list.bin", "pgo/pgr4.profdata"):
     if need not in known:
         bad(need, "missing")

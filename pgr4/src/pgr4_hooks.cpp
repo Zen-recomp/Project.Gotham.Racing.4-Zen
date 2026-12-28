@@ -14,6 +14,7 @@
 #include <rex/memory/mapped_ptr.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -202,4 +203,64 @@ REX_HOOK_RAW(sub_828A4690) {
     u8* d = base + dst + rex::memory::detail::PhysicalHostOffset(dst);
     std::memset(d, int(ctx.r4.u32 & 0xFFu), len);
   }
+}
+
+namespace {
+
+float LoadF(const u8* p) {
+  const u32 v = Load32(p);
+  float f;
+  std::memcpy(&f, &v, 4);
+  return f;
+}
+
+void StoreF(u8* p, float f) {
+  u32 v;
+  std::memcpy(&v, &f, 4);
+  p[0] = u8(v >> 24), p[1] = u8(v >> 16), p[2] = u8(v >> 8), p[3] = u8(v);
+}
+
+}  // namespace
+
+// Moves one loose body part of a car, once per frame. +224: it swings between two points, +96 and +208.
+// Some cars have no second point in their data (the Lotus Esprit): it is then the car's origin, and the
+// values made from both points follow. +148: length, +128: direction, +112: the axis across it.
+REX_EXTERN(__imp__sub_8241BDA8);
+REX_HOOK_RAW(sub_8241BDA8) {
+  u8* p = base + ctx.r3.u32 + rex::memory::detail::PhysicalHostOffset(ctx.r3.u32);
+  const auto close = [&](u32 offset) { return std::fabs(LoadF(p + offset)) < 20.0f; };  // metres, false for NaN
+  if (p[224] && !(close(208) && close(212) && close(216))) {
+    const float x = -LoadF(p + 96), y = -LoadF(p + 100), z = -LoadF(p + 104);
+    const float length = std::sqrt(x * x + y * y + z * z), across = std::sqrt(x * x + z * z);
+    if (length > 0.01f && across > 0.01f) {
+      const float values[][2] = {{208, 0}, {212, 0}, {216, 0}, {220, 0}, {148, length},
+                                 {128, x / length}, {132, y / length}, {136, z / length}, {140, 0},
+                                 {112, -z / across}, {116, 0}, {120, x / across}, {124, 0}};
+      for (const auto& v : values) StoreF(p + u32(v[0]), v[1]);
+      static bool told = false;
+      if (!told) std::fprintf(stderr, "PGR4: a car part without a second point, length %g\n", length);
+      told = true;
+    }
+  }
+  __imp__sub_8241BDA8(ctx, base);
+}
+
+// The highest ground around a point: r3 = the map of 16 m squares (+0: squares, +16: its corner), r4 = the
+// point, f1 = radius. A point far outside every map has no ground, there is no need to visit its squares.
+REX_EXTERN(__imp__sub_822A53E0);
+REX_HOOK_RAW(sub_822A53E0) {
+  const auto at = [&](u32 guest) { return base + guest + rex::memory::detail::PhysicalHostOffset(guest); };
+  const u8* map = at(ctx.r3.u32);
+  if (const u32 squares = Load32(map)) {
+    const u8* point = at(ctx.r4.u32 & ~15u);
+    const float scale = LoadF(at(squares) + 24), radius = float(ctx.f1.f64);
+    const auto inside = [&](u32 i) {
+      return (std::fabs(LoadF(point + i) - LoadF(map + 16 + i)) + std::fabs(radius)) * std::fabs(scale) < 1e6f;
+    };
+    if (!inside(0) || !inside(8)) {
+      ctx.f1.f64 = LoadF(base + 0x82000FB0);  // what it returns without ground
+      return;
+    }
+  }
+  __imp__sub_822A53E0(ctx, base);
 }

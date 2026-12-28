@@ -25,4 +25,8 @@ The SDK brings smaller libraries too. The app you build carries all their texts 
 The SDK's `rexglue` program contains a part of GNU binutils and is under the GPL 2.0 or later. It only runs during the
 build and is not part of the app; its source is the SDK's repository at the tag `v0.12.0`.
 
+**Also downloaded by `mac/setup.sh`:** the source of [FFmpeg](https://ffmpeg.org) 7.1.3, unchanged. `mac/ffmpeg.sh` builds the
+decoder for the race music from it, without any GPL part: [LGPL 2.1 or later](FFmpeg-LGPL-2.1.txt). The app contains it. With
+that script and this repository you can build the app with another version of FFmpeg.
+
 The in-game menu uses fonts that come with macOS. No font file is in this repository.

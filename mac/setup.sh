@@ -129,6 +129,11 @@ else
 fi
 
 # ---------------------------------------------------------------------------------------------------------------------
+say "Getting the song decoder"
+bash "$ROOT/mac/ffmpeg.sh" || die "the song decoder was not built: the lines above say why"
+FFMPEG_SUM="$(cat "$ROOT/tools/ffmpeg-mac/built.txt")"
+
+# ---------------------------------------------------------------------------------------------------------------------
 say "Reading your game"
 WRONG="this is a different version of the game: the disc version without a title update is needed (default.xex SHA-256 $XEX_SHA)"
 if [ "$FROM_ISO" = 1 ]; then
@@ -162,7 +167,7 @@ echo "Version checked: $GAME"
 # ---------------------------------------------------------------------------------------------------------------------
 CODE_SUM="$(files_sum "$ROOT/pgr4/src" "$ROOT"/pgr4/*.toml "$ROOT/tools/patch_codegen_opt.py" "$ROOT/tools/patch_reservations.py") $SDK_SHA"
 DATA="$ROOT/mac/Makefile"; [ ! -f "$PROFILE" ] || DATA="$PROFILE"
-GAME_SUM="$CODE_SUM $(files_sum "$ROOT/render" "$ROOT/mac/Makefile" "$DATA")"
+GAME_SUM="$CODE_SUM $FFMPEG_SUM $(files_sum "$ROOT/render" "$ROOT/mac/Makefile" "$DATA")"
 mkdir -p "$O"
 if same "$O/built.txt" "$GAME_SUM" && [ -x "$O/Release/pgr4" ]; then
   say "Translating the game's code"; echo "Nothing changed."
@@ -186,7 +191,7 @@ else
     rm -f "$OUT/probe.cpp" "$OUT/probe.o"
   else echo "No pgo/pgr4.profdata: building without it."; fi
   # make sees changed sources, but not a changed compiler, option, profile, SDK or precompiled header.
-  TOOLS_SUM="$SDK_SHA $(clang --version | head -1) $(files_sum "$ROOT/mac/Makefile" "$DATA") ${USE:+pgo} $(find "$GEN" -name '*.h' -print0 | LC_ALL=C sort -z | xargs -0 cat | shasum -a 256 | cut -d' ' -f1)"
+  TOOLS_SUM="$SDK_SHA $FFMPEG_SUM $(clang --version | head -1) $(files_sum "$ROOT/mac/Makefile" "$DATA") ${USE:+pgo} $(find "$GEN" -name '*.h' -print0 | LC_ALL=C sort -z | xargs -0 cat | shasum -a 256 | cut -d' ' -f1)"
   if ! same "$O/tools.txt" "$TOOLS_SUM"; then
     rm -rf "$O/gen" "$O/host" "$O/render" "$O/lto-cache" "$O/pch.pch"
     printf '%s\n' "$TOOLS_SUM" > "$O/tools.txt"

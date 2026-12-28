@@ -32,6 +32,7 @@ PGR4_SUPPORT="$DATA" PGR4_SETTINGS="$DATA/settings.ini" \
   bash "$WORK/src/mac/setup.sh" --app-folder "$WORK/src" ${GAME:+"$GAME"} 2>&1 </dev/null | tee "$LOG" | while IFS= read -r line; do
   case "$line" in
     "== Getting the ReXGlue SDK"*)     progress 0.02 "Downloading the ReXGlue SDK" ;;
+    "== Getting the song decoder"*)    progress 0.03 "Building the song decoder" ;;
     "== Reading your game"*)           progress 0.04 "Reading your game" ;;
     "Copying the game: "*)             n="${line#Copying the game: }"; n="${n%\%}"
                                        progress "$(awk -v n="$n" 'BEGIN { printf "%.2f", 0.04 + 0.16 * n / 100 }')" "$line" ;;

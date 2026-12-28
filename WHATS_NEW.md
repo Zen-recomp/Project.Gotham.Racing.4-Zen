@@ -1,5 +1,10 @@
 # What's new
 
+## Beta 3
+
+- Fixed: music now plays during races, with all the songs from your disc.
+- Fixed: the game no longer freezes when you select the Lotus Esprit in the PGR Shop.
+
 ## Beta 2
 
 - RecompLauncher support: pick your copy of the game there, and it builds and starts PGR4 for you.

@@ -9,12 +9,12 @@ RUNNING="$(ps -axo args=)"
 case "$RUNNING" in *"$ROOT/mac/setup.sh"*|*"$ROOT/mac/update.sh"*) echo "ERROR: a build is running" >&2; exit 1 ;; esac
 size() { du -sk "$ROOT/pgr4/generated" "$OUT" "$ROOT/tools" 2>/dev/null | awk '{ s += $1 } END { print int(s / 1024) }'; }
 BEFORE="$(size || true)"
-rm -rf "$ROOT/pgr4/generated" "$OUT/translated.txt" "$OUT/tools" "$ROOT/tools/rexglue-mac.part"
+rm -rf "$ROOT/pgr4/generated" "$OUT/translated.txt" "$OUT/tools" "$ROOT/tools/rexglue-mac.part" "$ROOT/tools/ffmpeg-mac.part"
 for o in "$OUT"/*/; do
   [ -d "${o}Release" ] || [ -f "${o}tools.txt" ] || continue
   rm -rf "${o}gen" "${o}host" "${o}render" "${o}lto-cache" "${o}pch.pch" "${o}tools.txt"
   [ "${1:-}" != --all ] || rm -rf "${o}Release" "${o}built.txt"
 done
-[ "${1:-}" != --all ] || rm -rf "$ROOT/tools/rexglue-mac"
+[ "${1:-}" != --all ] || rm -rf "$ROOT/tools/rexglue-mac" "$ROOT/tools/ffmpeg-mac"
 AFTER="$(size || true)"
 echo "Freed $(( ${BEFORE:-0} - ${AFTER:-0} )) MB."

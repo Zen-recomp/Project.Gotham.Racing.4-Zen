@@ -2,6 +2,8 @@
 ROOT := $(abspath $(dir $(abspath $(lastword $(MAKEFILE_LIST))))/..)
 OUT  ?= mac
 SDK  ?= $(ROOT)/tools/rexglue-mac/mac-arm64
+# Built by mac/ffmpeg.sh: only what the disc's songs need.
+FFMPEG ?= $(ROOT)/tools/ffmpeg-mac
 G    := $(ROOT)/pgr4/generated/default
 O    := $(ROOT)/pgr4/out/$(OUT)
 BIN  := $(O)/Release
@@ -47,7 +49,7 @@ REGF := -arch arm64 $(CPU_FLAG) -mmacosx-version-min=14.0 -O1 -DNDEBUG $(OPT_DEF
   -DPGR4_METAL=1 -I$(ROOT)/pgr4 -I$(ROOT)/pgr4/src -I$(G) -g0 -w
 
 GEN  := $(patsubst $(G)/%.cpp,$(O)/gen/%.o,$(wildcard $(G)/*.cpp))
-HOST := $(patsubst %,$(O)/host/%.o,main pgr4_hooks gfx_hooks guest_state live frame_time player_name settings menu menu_ui overlay_convert)
+HOST := $(patsubst %,$(O)/host/%.o,main pgr4_hooks gfx_hooks guest_state live frame_time player_name settings menu menu_ui overlay_convert music song_decoder)
 RND  := $(patsubst %,$(O)/render/%.o,shader/translate metal/metal_textures metal/metal_resolve metal/metal_pipelines metal/metal_overlay metal/metal_backend \
   metal/core/texture_layout metal/core/primitive_conv metal/core/pipeline_state metal/core/rt_tracker metal/core/hd_hash metal/core/hd_pack)
 DEP  := $(GEN:.o=.d) $(HOST:.o=.d) $(RND:.o=.d)
@@ -75,6 +77,9 @@ $(O)/gen/pgr4_register.o $(O)/gen/pgr4_init.o: $(O)/gen/%.o: $(G)/%.cpp
 	@clang++ $(REGF) -MMD -MP -c $< -o $@ && echo $*
 $(O)/gen/%.o: $(G)/%.cpp $(O)/pch.pch
 	@clang++ $(GENF) $(LTO_FLAG) -include-pch $(O)/pch.pch -MMD -MP -c $< -o $@ && echo $*
+$(O)/host/song_decoder.o: $(ROOT)/pgr4/src/song_decoder.cpp
+	@mkdir -p $(dir $@)
+	clang++ $(BASE) $(LTO_FLAG) -std=c++20 -isystem $(FFMPEG)/include -MMD -MP -c $< -o $@
 $(O)/host/%.o: $(ROOT)/pgr4/src/%.cpp $(O)/pch.pch
 	clang++ $(CXXF) $(LTO_FLAG) -MMD -MP -c $< -o $@
 $(O)/host/alloc.o: $(SDK)/lib/cmake/rexglue/rexglue_host_alloc_stub.cpp $(O)/pch.pch
@@ -87,6 +92,6 @@ $(O)/render/%.o: $(ROOT)/render/%.mm
 	clang++ $(BASE) -std=c++20 -fobjc-arc -I$(ROOT)/render -I$(ROOT)/render/metal -MMD -MP -c $< -o $@
 $(BIN)/pgr4: $(GEN) $(HOST) $(O)/host/alloc.o $(RND)
 	@mkdir -p $(O)/lto-cache $(BIN)
-	clang++ $(BASE) $(LTO_LINK) $^ -L$(SDK)/lib $(LIBS:%=-l%) $(SDK)/lib/librexxenos.a -liconv -framework Metal -framework MetalFX -framework QuartzCore -framework Foundation -Wl,-rpath,@executable_path -o $@
+	clang++ $(BASE) $(LTO_LINK) $^ -L$(SDK)/lib $(LIBS:%=-l%) $(SDK)/lib/librexxenos.a $(patsubst %,$(FFMPEG)/lib/lib%.a,avformat avcodec swresample avutil) -liconv -framework Metal -framework MetalFX -framework QuartzCore -framework Foundation -Wl,-rpath,@executable_path -o $@
 
 -include $(DEP)

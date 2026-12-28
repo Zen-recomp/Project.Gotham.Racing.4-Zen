@@ -28,6 +28,8 @@ textures_hd/
 # Downloads, build output, logs
 tools/rexglue-mac/
 tools/rexglue-mac.part/
+tools/ffmpeg-mac/
+tools/ffmpeg-mac.part/
 *.app/
 *.dylib
 *.o

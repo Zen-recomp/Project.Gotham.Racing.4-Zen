@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-Beta%202-d61420" alt="Beta 2">
+  <img src="https://img.shields.io/badge/release-Beta%203-d61420" alt="Beta 3">
   <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-black?logo=apple" alt="macOS Apple Silicon">
   <img src="https://img.shields.io/badge/renderer-native%20Metal-blue" alt="Native Metal">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
@@ -42,7 +42,7 @@
 
 **This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how this game draws. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
 
-**This is Beta 2.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
+**This is Beta 3.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
 
@@ -112,7 +112,7 @@
    Settings → Privacy & Security** and click **Open Anyway**. It builds the Zen Installer from the source
    in that folder and opens it. The launcher's Update button needs the Terminal line above.
 
-   The [Beta 2 zip](https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen/releases/tag/v1.0.0-beta.2) works the same way.
+   The [Beta 3 zip](https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen/releases/tag/v1.0.0-beta.3) works the same way.
    </details>
 
    <details><summary>With RecompLauncher</summary>
@@ -166,7 +166,7 @@ For more headroom, go one resolution down and switch Upscaling to MetalFX. Room 
 - **A Mac with Apple silicon** (M1 or newer) and **macOS 15.2 or newer**.
 - **About 10 GB of free space** when you start from an ISO: 6.2 GB for the game's files and up to 2.5 GB for the build. With an extracted folder, which is used where it is, 3 GB are enough.
 - **Apple's Command Line Tools**, version 16.3 or newer. The install line asks for them if they are missing. Xcode and Homebrew are not needed.
-- **An internet connection** for the build. It downloads the free [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) (34 MB) and checks its SHA-256.
+- **An internet connection** for the build. It downloads the free [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) (34 MB) and the source of [FFmpeg](https://ffmpeg.org) (11 MB), which plays the songs, and checks their SHA-256.
 - **Your own copy of the game:**
 
   | | |
@@ -341,7 +341,7 @@ pgr4-native names the projects it grew from: [safzanpirani/pgr4-native](https://
 ### Also part of it
 
 - **[PGR4_2026](https://github.com/tazzkiller/PGR4_2026)** by tazzkiller: the optional HD texture pack.
-- **[SDL](https://github.com/libsdl-org/SDL)**, **[Dear ImGui](https://github.com/ocornut/imgui)**, **[MoltenVK](https://github.com/KhronosGroup/MoltenVK)** and **[FFmpeg](https://ffmpeg.org)**, which come with the SDK.
+- **[SDL](https://github.com/libsdl-org/SDL)**, **[Dear ImGui](https://github.com/ocornut/imgui)**, **[MoltenVK](https://github.com/KhronosGroup/MoltenVK)** and **[FFmpeg](https://ffmpeg.org)**, which come with the SDK. FFmpeg also decodes the race music.
 - **Bizarre Creations**, who made the game.
 
 ### What we made

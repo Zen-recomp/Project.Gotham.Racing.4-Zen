@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+  <a href="https://recomplauncher.com/game/project-gotham-racing-4-zen"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 </p>
 
 **Project.Gotham.Racing.4-Zen** turns the game's own PowerPC program into native ARM64 code on your Mac: **no emulator, no Rosetta, no Wine, no virtual machine**. A **Metal** renderer written for this game draws it at **60 frames a second**, from 720p up to 4K, and a small launcher does the rest.
@@ -117,7 +117,7 @@
 
    <details><summary>With RecompLauncher</summary>
 
-   Pick your ISO or game folder in [RecompLauncher](https://recomplauncher.com). It builds the game, starts it and
+   Pick your ISO or game folder in [RecompLauncher](https://recomplauncher.com/game/project-gotham-racing-4-zen). It builds the game, starts it and
    brings new versions. Saves, settings and logs stay in the game's folder there (`recompdata`).
    </details>
 

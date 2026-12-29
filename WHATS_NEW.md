@@ -1,5 +1,9 @@
 # What's new
 
+## Beta 4
+
+- Fixed: the game now gives all its memory back to your Mac when you close it.
+
 ## Beta 3
 
 - Fixed: music now plays during races, with all the songs from your disc.

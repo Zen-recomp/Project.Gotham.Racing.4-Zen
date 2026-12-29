@@ -134,3 +134,10 @@ address = 0x8247AF80
 name = "Pgr4TimeAcceleration"
 registers = ["f1"]
 after_instruction = true
+
+# Walking in the garage: a step is checked against the walls in whole pieces, and a short one had none.
+[[midasm_hook]]
+address = 0x8249965C
+name = "Pgr4TimeWalk"
+registers = ["r11"]
+after_instruction = true

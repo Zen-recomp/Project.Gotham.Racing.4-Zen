@@ -10,7 +10,7 @@
 set -euo pipefail
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"  # Apple's own tools first
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
-ID=org.zenrecomp.pgr4; VERSION="${VERSION:-1.0.0}"; RELEASE="${RELEASE:-Beta 3}"  # the version must be a plain number
+ID=org.zenrecomp.pgr4; VERSION="${VERSION:-1.0.0}"; RELEASE="${RELEASE:-Beta 5}"  # the version must be a plain number
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 

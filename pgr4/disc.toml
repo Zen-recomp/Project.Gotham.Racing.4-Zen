@@ -28,3 +28,137 @@ after_instruction = true
 address = 0x828ACE5C
 name = "Pgr4ThreadDataGetter"
 registers = ["r3", "r13"]
+
+# The sound engine's command queue. The console keeps the order of its memory accesses; Apple's processors need a barrier
+# between a message and the counter that announces it, on both sides.
+[[midasm_hook]]
+address = 0x827D1FF8
+name = "Pgr4SoundQueueWrite"
+registers = []
+
+[[midasm_hook]]
+address = 0x827D2034
+name = "Pgr4SoundQueueRead"
+registers = []
+after_instruction = true
+
+# A car's textures are loaded by two other threads, which then set a mark: the textures before their mark, the mark
+# before its textures.
+[[midasm_hook]]
+address = 0x8235F04C
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x8235F2B8
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82362EBC
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82362FA4
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x823632AC
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x823632FC
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82363594
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x8236362C
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x823636CC
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82363A00
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82363A40
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82363A90
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82363CD8
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82363D94
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82363E48
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x823641B4
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x82364204
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x8236445C
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x823A6740
+name = "Pgr4CarLoaded"
+registers = []
+
+[[midasm_hook]]
+address = 0x823A5188
+name = "Pgr4CarRead"
+registers = []
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x823A51D0
+name = "Pgr4CarRead"
+registers = []
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x823A5828
+name = "Pgr4CarRead"
+registers = []
+after_instruction = true
+
+[[midasm_hook]]
+address = 0x823A5870
+name = "Pgr4CarRead"
+registers = []
+after_instruction = true

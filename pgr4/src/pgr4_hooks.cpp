@@ -11,6 +11,7 @@
 #include "live.h"
 #include "settings.h"
 
+#include <atomic>
 #include <rex/memory/mapped_ptr.h>
 
 #include <chrono>
@@ -264,3 +265,11 @@ REX_HOOK_RAW(sub_822A53E0) {
   }
   __imp__sub_822A53E0(ctx, base);
 }
+
+// The sound engine's command queue: the message before its counter, the counter before its message.
+void Pgr4SoundQueueWrite() { std::atomic_thread_fence(std::memory_order_release); }
+void Pgr4SoundQueueRead() { std::atomic_thread_fence(std::memory_order_acquire); }
+
+// A car's textures before the mark that they are loaded, the mark before its textures.
+void Pgr4CarLoaded() { std::atomic_thread_fence(std::memory_order_release); }
+void Pgr4CarRead() { std::atomic_thread_fence(std::memory_order_acquire); }

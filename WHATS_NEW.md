@@ -1,5 +1,11 @@
 # What's new
 
+## Beta 5
+
+- Fixed: you can now walk around your garage.
+- Fixed: a crash in the game's sound that could close the game.
+- More stable car loading in garages.
+
 ## Beta 4
 
 - Fixed: the game now gives all its memory back to your Mac when you close it.

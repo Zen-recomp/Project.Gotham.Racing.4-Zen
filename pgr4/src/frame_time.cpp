@@ -42,6 +42,7 @@ const struct {
   Fix exhaust{"exhaust"}, blur{"blur"};
   Fix musicIn{"musicin"}, musicOut{"musicout"}, stop{"stop"};
   Fix crowd{"crowd"}, sound{"sound"}, ragdoll{"ragdoll"}, acceleration{"acceleration"};
+  Fix walk{"walk"};
 } fixes;
 
 const bool keepPresses =
@@ -164,6 +165,12 @@ void Pgr4TimeCrowd(PPCRegister& r10, PPCRegister& r8) {
 void Pgr4TimeReload(PPCRegister& r9, PPCRegister& r10) {
   if (Effect(fixes.crowd).ticks > 1)
     r9.u64 = ReloadOperand(r9.u32, r10.u32);
+}
+
+// The number of pieces a step in the garage is checked in, rounded down. At 60 fps and more a step is shorter than one
+// piece: it is then checked as a whole instead of being dropped.
+void Pgr4TimeWalk(PPCRegister& r11) {
+  if (fixes.walk.enabled && !nativeRate.load(std::memory_order_relaxed) && r11.s32 == 0) r11.u64 = 1;
 }
 
 void Pgr4TimeSound(PPCRegister& r11) {

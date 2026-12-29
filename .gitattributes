@@ -4,3 +4,4 @@
 *.profdata binary
 *.png binary
 *.icns binary
+mac/commit.txt export-subst

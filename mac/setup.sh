@@ -212,7 +212,7 @@ fi
 # ---------------------------------------------------------------------------------------------------------------------
 say "Making the app"
 COMMIT=""; [ ! -e "$ROOT/.git" ] || COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
-APP_SUM="$(files_sum "$O/Release/pgr4" "$ROOT/mac/launcher" "$ROOT/mac/data" "$ROOT/LICENSES" "$ROOT/LICENSE") $COMMIT $DEST"
+APP_SUM="$(files_sum "$O/Release/pgr4" "$ROOT/mac/launcher" "$ROOT/mac/data" "$ROOT/LICENSES" "$ROOT/LICENSE" "$ROOT/WHATS_NEW.md" "$ROOT/mac/update.sh" "$ROOT/mac/commit.txt") $COMMIT $DEST"
 if same "$OUT/app.txt" "$APP_SUM" && [ -x "$DEST/PGR4.app/Contents/MacOS/pgr4" ]; then echo "Nothing changed."
 else
   SDK="$SDK" bash "$ROOT/mac/launcher/build.sh" "$O/Release" "$DEST"

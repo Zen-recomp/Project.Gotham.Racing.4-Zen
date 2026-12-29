@@ -10,7 +10,7 @@
 set -euo pipefail
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"  # Apple's own tools first
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
-ID=org.zenrecomp.pgr4; VERSION="${VERSION:-1.0.0}"; RELEASE="${RELEASE:-Beta 5}"  # the version must be a plain number
+ID=org.zenrecomp.pgr4; VERSION="${VERSION:-1.0.0}"; RELEASE="${RELEASE:-Beta 6}"  # the version must be a plain number
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 
@@ -49,6 +49,7 @@ cp -L "$GAME"/*.dylib "$BIN/"
 # player's own runs make (vertex_layouts.txt, pgr4_pipelines.bin) stay in Application Support.
 LIST="$GAME/shader_list.bin"; [ -f "$LIST" ] || LIST="$ROOT/mac/data/shader_list.bin"
 if [ -f "$LIST" ]; then cp -L "$LIST" "$RES/shader_list.bin"; ln -s ../Resources/shader_list.bin "$BIN/shader_list.bin"; fi
+cp "$ROOT/mac/update.sh" "$RES/update.sh"; cp "$ROOT/WHATS_NEW.md" "$RES/WHATS_NEW.md"  # for updates, also when the project folder is gone
 [ -d "$GAME/vulkan" ] || die "no folder vulkan in $GAME"
 cp -RL "$GAME/vulkan" "$RES/vulkan"; ln -s ../Resources/vulkan "$BIN/vulkan"
 cp "$ROOT/LICENSE" "$RES/licences/Zen-Recomp-MIT.txt"; cp "$ROOT"/LICENSES/* "$RES/licences/"
@@ -102,6 +103,8 @@ cat >"$NEW/Contents/Info.plist" <<PLIST
 PLIST
 # plutil, not text: the path may hold any character.
 COMMIT=""; [ ! -e "$ROOT/.git" ] || COMMIT="$(git -C "$ROOT" rev-parse --short=7 HEAD 2>/dev/null || true)"
+# A ZIP has no .git: GitHub and "git archive" write the version into this file.
+if [ -z "$COMMIT" ] && grep -qE '^[0-9a-f]{40}$' "$ROOT/mac/commit.txt" 2>/dev/null; then COMMIT="$(cut -c1-7 "$ROOT/mac/commit.txt")"; fi
 plutil -insert PGR4Release -string "$RELEASE" "$NEW/Contents/Info.plist"
 plutil -insert PGR4RepoRoot -string "$ROOT" "$NEW/Contents/Info.plist"
 plutil -insert PGR4Commit -string "$COMMIT" "$NEW/Contents/Info.plist"

@@ -1,5 +1,10 @@
 # What's new
 
+## Beta 6
+
+- Updates now work for every install, also when you downloaded the zip.
+- **Check for updates** button at the bottom of the launcher.
+
 ## Beta 5
 
 - Fixed: you can now walk around your garage.

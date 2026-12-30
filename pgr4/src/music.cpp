@@ -280,8 +280,9 @@ class Player {
     if (now_.empty() || !to) return kFail;
     const Song& s = now_[at_];
     g.Store(to, s.handle);
-    for (u32 k = 0; k < 5; ++k) g.StoreText(to + 576 + 40 * k, s.text[k], 20);
-    g.Store(to + 776, s.track), g.Store(to + 780, s.duration), g.Store(to + 784, s.format);
+    // 992 bytes; every text has room for 40 letters. The game shows the song's name when the track number changes.
+    for (u32 k = 0; k < 5; ++k) g.StoreText(to + 576 + 80 * k, s.text[k], 40);
+    g.Store(to + 976, s.track), g.Store(to + 980, s.duration), g.Store(to + 984, s.format);
     return kOk;
   }
 

@@ -1,5 +1,9 @@
 # What's new
 
+## Beta 7
+
+- Fixed: the name of the song now shows on the screen when the music changes in a race.
+
 ## Beta 6
 
 - Updates now work for every install, also when you downloaded the zip.

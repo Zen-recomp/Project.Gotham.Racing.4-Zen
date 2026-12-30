@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/release-Beta%206-d61420" alt="Beta 6">
+  <img src="https://img.shields.io/badge/release-Beta%207-d61420" alt="Beta 7">
   <img src="https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-black?logo=apple" alt="macOS Apple Silicon">
   <img src="https://img.shields.io/badge/renderer-native%20Metal-blue" alt="Native Metal">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
@@ -42,7 +42,7 @@
 
 **This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how this game draws. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
 
-**This is Beta 6.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
+**This is Beta 7.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
 
@@ -112,7 +112,7 @@
    Settings → Privacy & Security** and click **Open Anyway**. It builds the Zen Installer from the source
    in that folder and opens it.
 
-   The [Beta 6 zip](https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen/releases/tag/v1.0.0-beta.6) works the same way.
+   The [Beta 7 zip](https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen/releases/tag/v1.0.0-beta.7) works the same way.
    </details>
 
    <details><summary>With RecompLauncher</summary>

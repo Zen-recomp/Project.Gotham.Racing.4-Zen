@@ -1,5 +1,9 @@
 # What's new
 
+## Beta 8
+
+- Fixed: installing with RecompLauncher works again.
+
 ## Beta 7
 
 - Fixed: the name of the song now shows on the screen when the music changes in a race.

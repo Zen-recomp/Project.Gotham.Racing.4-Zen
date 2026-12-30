@@ -130,7 +130,9 @@ fi
 
 # ---------------------------------------------------------------------------------------------------------------------
 say "Getting the song decoder"
-bash "$ROOT/mac/ffmpeg.sh" || die "the song decoder was not built: the lines above say why"
+# FFmpeg's configure cannot use a temporary folder with a space in its path, and RecompLauncher gives us one.
+mkdir -p "$OUT/tools"
+TMPDIR="$OUT/tools" bash "$ROOT/mac/ffmpeg.sh" || die "the song decoder was not built: the lines above say why"
 FFMPEG_SUM="$(cat "$ROOT/tools/ffmpeg-mac/built.txt")"
 
 # ---------------------------------------------------------------------------------------------------------------------

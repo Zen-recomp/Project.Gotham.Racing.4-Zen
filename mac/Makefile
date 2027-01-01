@@ -1,10 +1,12 @@
 # Build with Apple's command line tools alone.  usage: make -f mac/Makefile -j4   (run mac/setup.sh first: it links the disc and the SDK)
 ROOT := $(abspath $(dir $(abspath $(lastword $(MAKEFILE_LIST))))/..)
+# The sources: pgr4 for the disc alone, pgr4_update2 (made by mac/setup.sh) for the game with title update 2.
+D    ?= $(ROOT)/pgr4
 OUT  ?= mac
 SDK  ?= $(ROOT)/tools/rexglue-mac/mac-arm64
 # Built by mac/ffmpeg.sh: only what the disc's songs need.
 FFMPEG ?= $(ROOT)/tools/ffmpeg-mac
-G    := $(ROOT)/pgr4/generated/default
+G    := $(D)/generated/default
 O    := $(ROOT)/pgr4/out/$(OUT)
 BIN  := $(O)/Release
 OPT  ?= -O3
@@ -40,13 +42,13 @@ endif
 BASE := -arch arm64 $(CPU_FLAG) -mmacosx-version-min=14.0 $(OPT) -DNDEBUG $(OPT_DEFS) $(PROF)
 CXXF := $(BASE) -std=gnu++23 -fexperimental-library -DREX_PHYSICAL_OFFSET_IN_CODE=1 \
   '-DIMGUI_USER_CONFIG="rex/ui/imgui_config.h"' '-DREXGLUE_BUILD_CONFIG="Release"' -isystem $(SDK)/include \
-  -DPGR4_METAL=1 -I$(ROOT)/pgr4 -I$(ROOT)/pgr4/src -I$(G)
+  -DPGR4_METAL=1 -I$(D) -I$(D)/src -I$(G)
 GENF := $(CXXF) -g0 -fasynchronous-unwind-tables -w
 # Startup registration runs once at launch: keep it out of PGO and LTO so it builds in ~1s.
 REGF := -arch arm64 $(CPU_FLAG) -mmacosx-version-min=14.0 -O1 -DNDEBUG $(OPT_DEFS) \
   -std=gnu++23 -fexperimental-library -DREX_PHYSICAL_OFFSET_IN_CODE=1 \
   '-DIMGUI_USER_CONFIG="rex/ui/imgui_config.h"' '-DREXGLUE_BUILD_CONFIG="Release"' -isystem $(SDK)/include \
-  -DPGR4_METAL=1 -I$(ROOT)/pgr4 -I$(ROOT)/pgr4/src -I$(G) -g0 -w
+  -DPGR4_METAL=1 -I$(D) -I$(D)/src -I$(G) -g0 -w
 
 GEN  := $(patsubst $(G)/%.cpp,$(O)/gen/%.o,$(wildcard $(G)/*.cpp))
 HOST := $(patsubst %,$(O)/host/%.o,main pgr4_hooks gfx_hooks guest_state live frame_time player_name settings menu menu_ui overlay_convert music song_decoder)
@@ -65,11 +67,11 @@ all: $(BIN)/pgr4
 	@echo built $(BIN)/pgr4
 
 codegen:
-	cd $(ROOT)/pgr4 && $(SDK)/bin/rexglue codegen pgr4_manifest.toml
-	python3 -I $(ROOT)/tools/patch_codegen_opt.py $(ROOT)/pgr4/generated
-	python3 -I $(ROOT)/tools/patch_reservations.py $(ROOT)/pgr4/generated $(ROOT)/pgr4/src/rex_resv.h
+	cd $(D) && $(SDK)/bin/rexglue codegen pgr4_manifest.toml
+	python3 -I $(ROOT)/tools/patch_codegen_opt.py $(D)/generated
+	python3 -I $(ROOT)/tools/patch_reservations.py $(D)/generated $(D)/src/rex_resv.h
 
-$(O)/pch.pch: $(G)/pgr4_pch.h $(ROOT)/pgr4/src/rex_resv.h
+$(O)/pch.pch: $(G)/pgr4_pch.h $(D)/src/rex_resv.h
 	@mkdir -p $(O)/gen $(O)/host $(O)/lto-cache $(BIN)
 	clang++ $(GENF) $(LTO_FLAG) -x c++-header $< -o $@
 $(O)/gen/pgr4_register.o $(O)/gen/pgr4_init.o: $(O)/gen/%.o: $(G)/%.cpp
@@ -77,10 +79,10 @@ $(O)/gen/pgr4_register.o $(O)/gen/pgr4_init.o: $(O)/gen/%.o: $(G)/%.cpp
 	@clang++ $(REGF) -MMD -MP -c $< -o $@ && echo $*
 $(O)/gen/%.o: $(G)/%.cpp $(O)/pch.pch
 	@clang++ $(GENF) $(LTO_FLAG) -include-pch $(O)/pch.pch -MMD -MP -c $< -o $@ && echo $*
-$(O)/host/song_decoder.o: $(ROOT)/pgr4/src/song_decoder.cpp
+$(O)/host/song_decoder.o: $(D)/src/song_decoder.cpp
 	@mkdir -p $(dir $@)
 	clang++ $(BASE) $(LTO_FLAG) -std=c++20 -isystem $(FFMPEG)/include -MMD -MP -c $< -o $@
-$(O)/host/%.o: $(ROOT)/pgr4/src/%.cpp $(O)/pch.pch
+$(O)/host/%.o: $(D)/src/%.cpp $(O)/pch.pch
 	clang++ $(CXXF) $(LTO_FLAG) -MMD -MP -c $< -o $@
 $(O)/host/alloc.o: $(SDK)/lib/cmake/rexglue/rexglue_host_alloc_stub.cpp $(O)/pch.pch
 	clang++ $(CXXF) -c $< -o $@

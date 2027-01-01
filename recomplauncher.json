@@ -10,11 +10,19 @@
       "label": "Your copy of Project Gotham Racing 4 (Xbox 360, .iso or folder with default.xex)",
       "formats": [{ "type": "file", "extensions": ["iso"] }, { "type": "folder" }],
       "check": { "ids": ["4D5307F9"] }
+    },
+    {
+      "id": "update",
+      "role": "update",
+      "optional": true,
+      "label": "The game's title update 2 (media ID 5A381A4E)",
+      "help": "Only the Premium Challenge Pack needs it. The file as an Xbox 360 stores it (its name begins with TU_ or tu).",
+      "formats": [{ "type": "file" }]
     }
   ],
   "prepare": {
     "program": ["recomplauncher-setup.sh"],
-    "args": ["--game={input:game}"],
+    "args": ["--game={input:game}", "--update={input:update}"],
     "label": "Building the game on this Mac from your copy (5-20 minutes)",
     "keeps_copy": true,
     "done": ["{install}/PGR4.app/Contents/MacOS/pgr4"]

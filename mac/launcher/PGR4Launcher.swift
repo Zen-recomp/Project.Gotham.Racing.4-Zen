@@ -14,8 +14,10 @@ private let repository = "Zen-recomp/Project.Gotham.Racing.4-Zen"
 /// The HD texture pack belongs to this project. It is never bundled or downloaded here.
 private let hdProjectURL = URL(string: "https://github.com/tazzkiller/PGR4_2026")!
 private let accent = Color(red: 0.86, green: 0.16, blue: 0.19)
-/// default.xex of the disc without a title update, the only one the translated code belongs to (also in mac/setup.sh).
+/// default.xex of the disc with media ID 5A381A4E, the only one the translated code belongs to (also in mac/setup.sh).
 private let gameSHA256 = "f9a411d8f1a1a3c38bd4a5ab509b40a9bf9c07338187c66c073f0493b89f423e"
+/// The game's title update 2, default.xexp beside default.xex (also in mac/setup.sh).
+private let updateSHA256 = "7e7c672b542dc20d20bed72e27603335701a6eb9f243d2a8a2468bb966ee9401"
 
 enum Places {
     static let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
@@ -72,6 +74,8 @@ enum AppInfo {
     static let version = value("CFBundleShortVersionString")
     static let release = value("PGR4Release")
     static let commit = value("PGR4Commit")
+    /// The code in this app was translated from the game with title update 2; else from the disc alone.
+    static let hasUpdate = value("PGR4Update") == "1"
     /// "0.1.0, Beta 1"
     /// Which app an update was found for. A build without a commit has only its name.
     static let identity = commit.isEmpty ? name : commit
@@ -464,27 +468,56 @@ enum KeyMap {
 // MARK: - The game's files
 
 enum GameFolder {
+    /// The two files of title update 2, and the folder where mac/setup.sh keeps them.
+    private static let storedUpdate = Places.support.appendingPathComponent("update", isDirectory: true)
+    private static let updateFiles = ["Pgr4TitleUpdate.bin", "default.xexp"]
+
+    /// Puts the update beside default.xex when this folder has none. Nothing that is there is replaced.
+    static func addUpdate(to path: String) {
+        guard AppInfo.hasUpdate, FileManager.default.fileExists(atPath: path + "/default.xex") else { return }
+        for name in updateFiles {
+            try? FileManager.default.copyItem(at: storedUpdate.appendingPathComponent(name),
+                                              to: URL(fileURLWithPath: path).appendingPathComponent(name))
+        }
+    }
+
+    private static func sum(_ url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
     /// nil when the game can start from this folder, else the reason for the player.
     static func problem(in path: String) -> String? {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), isFolder.boolValue else {
             return "The game folder is missing. If it is on another disk, connect the disk."
         }
-        let program = URL(fileURLWithPath: path).appendingPathComponent("default.xex")
+        let folder = URL(fileURLWithPath: path)
+        let program = folder.appendingPathComponent("default.xex")
         guard FileManager.default.fileExists(atPath: program.path) else { return "This folder has no default.xex." }
-        guard let data = try? Data(contentsOf: program) else { return "default.xex cannot be read." }
-        let sum = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        return sum == gameSHA256 ? nil : "This is a different version of the game. The disc version without a title update is needed."
+        guard let found = sum(program) else { return "default.xex cannot be read." }
+        guard found == gameSHA256 else {
+            return "This is a different version of the game. The files of the disc with media ID 5A381A4E are needed."
+        }
+        // The game takes default.xexp when it is there, so it must be the one this app was made with, or none.
+        let update = folder.appendingPathComponent("default.xexp")
+        let isThere = FileManager.default.fileExists(atPath: update.path)
+        guard AppInfo.hasUpdate else {
+            return isThere ? "This folder has a title update, and the game was built without one. Build it again with the Zen Installer." : nil
+        }
+        guard updateFiles.allSatisfy({ FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }) else {
+            return "The game's title update 2 is missing in this folder. The Zen Installer adds it from your update file."
+        }
+        return sum(update) == updateSHA256 ? nil
+            : "The default.xexp in this folder is not title update 2. Take it out and choose the folder again."
     }
 }
 
-/// Copies a disc image into Application Support with the helper program xiso (xiso.cpp).
-final class DiscCopy: @unchecked Sendable {
+/// Runs one of the small programs in the app, xiso or dlc, and reads what it says line by line.
+final class HelperProgram: @unchecked Sendable {
     private let lock = NSLock()
     private var process: Process?
     private var cancelled = false
-    static let target = Places.support.appendingPathComponent("game", isDirectory: true)
-    private static let part = Places.support.appendingPathComponent("game.part", isDirectory: true)
 
     func cancel(wait: Bool = false) {
         lock.lock()
@@ -500,29 +533,6 @@ final class DiscCopy: @unchecked Sendable {
         return cancelled
     }
 
-    static func removePart() { try? FileManager.default.removeItem(at: part) }
-
-    /// Blocks until the copy is complete and checked. The progress is given as bytes done and bytes in all.
-    func run(image: URL, progress: @escaping (Int64, Int64) -> Void) throws {
-        let files = FileManager.default
-        try files.createDirectory(at: Places.support, withIntermediateDirectories: true)
-        Self.removePart()
-        defer { Self.removePart() }
-        // The program first: a wrong version is refused before gigabytes are copied.
-        try tool([image.path, Self.part.path, "default.xex"]) { _ in }
-        if let problem = GameFolder.problem(in: Self.part.path) { throw LauncherError(problem) }
-        Self.removePart()
-        var total: Int64 = 0
-        try tool([image.path, Self.part.path]) { line in
-            let words = line.split(separator: " ")
-            guard words.count == 2, let bytes = Int64(words[1]) else { return }
-            if words[0] == "total" { total = bytes } else { progress(bytes, total) }
-        }
-        if let problem = GameFolder.problem(in: Self.part.path) { throw LauncherError(problem) }
-        if files.fileExists(atPath: Self.target.path) { try files.trashItem(at: Self.target, resultingItemURL: nil) }
-        try files.moveItem(at: Self.part, to: Self.target)
-    }
-
     private func start(_ tool: Process) throws {
         lock.lock()
         defer { lock.unlock() }
@@ -531,10 +541,11 @@ final class DiscCopy: @unchecked Sendable {
         process = tool
     }
 
-    private func tool(_ arguments: [String], line: (String) -> Void) throws {
+    /// Blocks until the program has ended. Its line "error ..." is what is thrown.
+    func run(_ name: String, _ arguments: [String], line: (String) -> Void) throws {
         let tool = Process()
         let pipe = Pipe()
-        tool.executableURL = Places.programs.appendingPathComponent("xiso")
+        tool.executableURL = Places.programs.appendingPathComponent(name)
         tool.arguments = arguments
         tool.standardInput = FileHandle.nullDevice
         tool.standardOutput = pipe
@@ -549,12 +560,150 @@ final class DiscCopy: @unchecked Sendable {
             while let end = buffer.firstIndex(of: 10) {
                 let text = String(decoding: buffer[buffer.startIndex..<end], as: UTF8.self)
                 buffer.removeSubrange(buffer.startIndex...end)
-                if text.hasPrefix("error ") { problem = "Copying failed: \(text.dropFirst(6))." } else { line(text) }
+                if text.hasPrefix("error ") || text.hasPrefix("error\t") {
+                    let reason = String(text.dropFirst(6))
+                    problem = reason.prefix(1).uppercased() + String(reason.dropFirst()) + "."
+                } else {
+                    line(text)
+                }
             }
         }
         tool.waitUntilExit()
         if isCancelled { throw LauncherError("The copy was cancelled.") }
         if tool.terminationReason != .exit || tool.terminationStatus != 0 { throw LauncherError(problem) }
+    }
+}
+
+/// Copies a disc image into Application Support with the helper program xiso (xiso.cpp).
+final class DiscCopy: @unchecked Sendable {
+    private let helper = HelperProgram()
+    static let target = Places.support.appendingPathComponent("game", isDirectory: true)
+    private static let part = Places.support.appendingPathComponent("game.part", isDirectory: true)
+
+    func cancel(wait: Bool = false) { helper.cancel(wait: wait) }
+
+    var isCancelled: Bool { helper.isCancelled }
+
+    static func removePart() { try? FileManager.default.removeItem(at: part) }
+
+    /// Blocks until the copy is complete and checked. The progress is given as bytes done and bytes in all.
+    func run(image: URL, progress: @escaping (Int64, Int64) -> Void) throws {
+        let files = FileManager.default
+        try files.createDirectory(at: Places.support, withIntermediateDirectories: true)
+        Self.removePart()
+        defer { Self.removePart() }
+        // The program first: a wrong version is refused before gigabytes are copied.
+        try helper.run("xiso", [image.path, Self.part.path, "default.xex"]) { _ in }
+        GameFolder.addUpdate(to: Self.part.path)
+        if let problem = GameFolder.problem(in: Self.part.path) { throw LauncherError(problem) }
+        Self.removePart()
+        var total: Int64 = 0
+        try helper.run("xiso", [image.path, Self.part.path]) { line in
+            let words = line.split(separator: " ")
+            guard words.count == 2, let bytes = Int64(words[1]) else { return }
+            if words[0] == "total" { total = bytes } else { progress(bytes, total) }
+        }
+        GameFolder.addUpdate(to: Self.part.path)
+        if let problem = GameFolder.problem(in: Self.part.path) { throw LauncherError(problem) }
+        if files.fileExists(atPath: Self.target.path) { try files.trashItem(at: Self.target, resultingItemURL: nil) }
+        try files.moveItem(at: Self.part, to: Self.target)
+    }
+}
+
+// MARK: - Downloadable content
+
+/// One package in the folder the game reads its downloadable content from.
+struct Pack: Identifiable, Equatable, Sendable {
+    /// Where it is in that folder.
+    let path: String
+    let name: String
+    let bytes: Int64
+    let isWhole: Bool
+    var id: String { path }
+
+    var size: String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+}
+
+/// The helper program dlc (dlc.cpp) knows the format of the packages. The player's own files are only read.
+enum Packs {
+    /// Beside settings.ini, as in UseDownloadableContent (pgr4/src/main.cpp).
+    static let folder = Places.settings.deletingLastPathComponent().appendingPathComponent("DLC", isDirectory: true)
+
+    /// "pack <bytes> <ok|incomplete> <path> <name>", divided by tabs.
+    static func parse(_ line: String) -> Pack? {
+        let parts = line.components(separatedBy: "\t")
+        guard parts.count == 5, parts[0] == "pack", let bytes = Int64(parts[1]) else { return nil }
+        return Pack(path: parts[3], name: parts[4], bytes: bytes, isWhole: parts[2] == "ok")
+    }
+
+    static func list() -> [Pack] {
+        var all: [Pack] = []
+        guard FileManager.default.fileExists(atPath: folder.path) else { return all }
+        try? HelperProgram().run("dlc", ["list", folder.path]) { line in
+            if let pack = parse(line) { all.append(pack) }
+        }
+        return all
+    }
+
+    /// Blocks until all is copied. Returns what the player should know about it.
+    static func add(_ picked: [URL], with helper: HelperProgram, progress: @escaping (Int64, Int64) -> Void) throws -> String {
+        var total: Int64 = 0
+        var result = AddResult()
+        defer { if helper.isCancelled { removeParts() } }
+        try helper.run("dlc", ["add", folder.path] + picked.map { $0.path }) { line in
+            let parts = line.components(separatedBy: "\t")
+            guard parts.count >= 2 else { return }
+            switch parts[0] {
+            case "total": total = Int64(parts[1]) ?? 0
+            case "copied": progress(Int64(parts[1]) ?? 0, total)
+            default: result.take(parts)
+            }
+        }
+        return result.text
+    }
+
+    /// What a copy that was cut short leaves: ".<name>.part".
+    static func removeParts() {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for name in names where name.hasPrefix(".") && name.hasSuffix(".part") {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+
+    static func remove(_ pack: Pack) throws {
+        try FileManager.default.trashItem(at: folder.appendingPathComponent(pack.path), resultingItemURL: nil)
+    }
+
+    struct AddResult {
+        var added: [String] = []
+        var already = 0
+        var refused: [String] = []
+        var other = 0
+        var foreign = 0
+
+        mutating func take(_ parts: [String]) {
+            switch parts[0] {
+            case "added": added.append(parts[1])
+            case "already": already += 1
+            case "refused": refused.append("\(parts[1]): \(parts.count > 2 ? parts[2] : "not usable").")
+            case "other": other = Int(parts[1]) ?? 0
+            case "foreign": foreign = Int(parts[1]) ?? 0
+            default: break
+            }
+        }
+
+        var text: String {
+            var lines: [String] = []
+            if added.count == 1 { lines.append("Added: \(added[0]).") }
+            if added.count > 1 { lines.append("Added \(added.count) packs.") }
+            if already == 1 { lines.append("One pack was already here.") }
+            if already > 1 { lines.append("\(already) packs were already here.") }
+            lines += refused.prefix(3)
+            if refused.count > 3 { lines.append("\(refused.count - 3) more files could not be used.") }
+            if other > 0 { lines.append("Left out \(other) that the game itself does not use, such as avatar items.") }
+            if foreign > 0 { lines.append("Left out \(foreign) of other games.") }
+            return lines.isEmpty ? "Nothing for PGR4 was found there." : lines.joined(separator: " ")
+        }
     }
 }
 
@@ -815,6 +964,7 @@ struct Report: Sendable {
         let summary = Scrubber.clean("""
         What happened: \(reason)
         PGR4: \(AppInfo.name)\(commit)
+        Title update 2: \(AppInfo.hasUpdate ? "yes" : "no")
         Mac: \(Mac.model), \(Mac.chip), \(Mac.memory)
         macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
         Screen: \(screen)
@@ -823,6 +973,8 @@ struct Report: Sendable {
         let personal = ["game_root", "hd_pack", "player_name"]
         let settings = values.filter { !personal.contains($0.key) }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
         var parts = [summary, "--- Settings ---\n" + settings.joined(separator: "\n")]
+        let packs = Packs.list().map { $0.isWhole ? $0.name : "\($0.name) (not complete)" }
+        if !packs.isEmpty { parts.append("--- Downloadable content ---\n" + packs.joined(separator: "\n")) }
         if let run {
             let crash = CrashFile.find(run, wait: crashed ? 45 : 0)
             if crashed || crash != nil {
@@ -1139,7 +1291,7 @@ final class LauncherModel: ObservableObject {
     enum HDPack { case none, missing, installed }
 
     enum Sheet: Identifiable {
-        case menuHelp, hdHelp, controls, problem, whatsNew, update
+        case menuHelp, hdHelp, controls, packs, problem, whatsNew, update
         var id: Self { self }
     }
 
@@ -1171,6 +1323,11 @@ final class LauncherModel: ObservableObject {
     @Published private(set) var copying: DiscCopy?
     @Published private(set) var copyPart = 0.0
     @Published private(set) var copyText = ""
+    @Published private(set) var packs: [Pack] = []
+    @Published private(set) var adding: HelperProgram?
+    @Published private(set) var addPart = 0.0
+    /// What the last adding or removing did.
+    @Published private(set) var packNote = ""
     @Published private(set) var problem: Problem?
     @Published private(set) var report: Report?
     @Published private(set) var reportError: String?
@@ -1195,6 +1352,7 @@ final class LauncherModel: ObservableObject {
     private var process: Process?
     private var activity: NSObjectProtocol?
     private var checkNumber = 0
+    private var packsNumber = 0
     private var reportNumber = 0
     private var keyMonitor: Any?
 
@@ -1206,6 +1364,7 @@ final class LauncherModel: ObservableObject {
             picture = Preset.p4k.picture
             screenRate = 120
             hdPack = .none
+            packs = [Pack(path: "1", name: "Vehicle Pack 1", bytes: 31_289_344, isWhole: true)]
             return
         }
         applyFirstStart()
@@ -1238,7 +1397,7 @@ final class LauncherModel: ObservableObject {
     }
 
     var canPlay: Bool { game == .ready && canChange }
-    var canChange: Bool { !isRunning && copying == nil && updating == nil }
+    var canChange: Bool { !isRunning && copying == nil && adding == nil && updating == nil }
 
     var recommendation: String {
         "Detected \(chip), \(screenRate) Hz screen. Recommended: \(Preset.recommended(chip: chip).size)"
@@ -1286,6 +1445,16 @@ final class LauncherModel: ObservableObject {
         let found = FileManager.default.fileExists(atPath: path.isEmpty ? standard : path, isDirectory: &isFolder)
         hdPack = found && !isFolder.boolValue ? .installed : (path.isEmpty ? .none : .missing)
         checkGame()
+        findPacks()
+    }
+
+    private func findPacks() {
+        packsNumber += 1
+        let number = packsNumber
+        Task {
+            let found = await Task.detached { Packs.list() }.value
+            if number == self.packsNumber { self.packs = found }
+        }
     }
 
     /// While the player types. Setting `playerName` in its own didSet does not call it again.
@@ -1393,7 +1562,10 @@ final class LauncherModel: ObservableObject {
         let text = "Choose your own copy of the game: the folder with default.xex, or a disc image (ISO)."
         guard let url = choose(text, types: types, folders: true) else { return }
         let isFolder = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
-        if isFolder { save("game_root", url.path) } else { copyDisc(url) }
+        if isFolder {
+            GameFolder.addUpdate(to: url.path)
+            save("game_root", url.path)
+        } else { copyDisc(url) }
     }
 
     func chooseHDPack() {
@@ -1449,6 +1621,74 @@ final class LauncherModel: ObservableObject {
             game = .none  // the same path may hold new files
             save("game_root", DiscCopy.target.path)
         }
+    }
+
+    // Downloadable content
+
+    func choosePacks() {
+        guard canChange, gameIsClosed() else { return }
+        let panel = NSOpenPanel()
+        panel.message = "Choose the package files, or a folder that holds them. Folders inside it are searched too."
+        panel.prompt = "Add"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        addPacks(panel.urls)
+    }
+
+    private func addPacks(_ picked: [URL]) {
+        let helper = HelperProgram()
+        adding = helper
+        addPart = 0
+        packNote = "Looking for packs"
+        DispatchQueue.global(qos: .userInitiated).async {
+            var note = ""
+            do {
+                note = try Packs.add(picked, with: helper) { done, total in
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated { LauncherModel.shared.packsCopied(done, of: total) }
+                    }
+                }
+            } catch {
+                note = error.localizedDescription
+            }
+            let result = note
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { LauncherModel.shared.packsEnded(result) }
+            }
+        }
+    }
+
+    private func packsCopied(_ done: Int64, of total: Int64) {
+        addPart = total > 0 ? min(1, Double(done) / Double(total)) : 0
+        let sizes = [done, total].map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
+        packNote = "Copying: \(sizes[0]) of \(sizes[1])"
+    }
+
+    private func packsEnded(_ note: String) {
+        adding = nil
+        packNote = note
+        reload()
+    }
+
+    func removePack(_ pack: Pack) {
+        guard canChange, gameIsClosed() else { return }
+        let text = "The launcher's copy moves to the Trash. The file you added it from stays."
+        guard ask("Remove \(pack.name)?", text, "Remove") else { return }
+        do {
+            try Packs.remove(pack)
+            packNote = "Removed: \(pack.name)."
+        } catch {
+            packNote = "\(pack.name) was not removed: \(error.localizedDescription)"
+        }
+        reload()
+    }
+
+    /// The sheet, without the note of the last time.
+    func showPacks() {
+        if adding == nil { packNote = "" }
+        sheet = .packs
     }
 
     // Playing
@@ -2072,6 +2312,10 @@ struct MainOptions: View {
             }
             Divider()
             Row("photo.stack", "HD textures", packText) { packControl }
+            Divider()
+            Row("shippingbox", "Downloadable content", packsText) {
+                Button(model.packs.isEmpty ? "Add…" : "Manage…") { model.showPacks() }
+            }
         }
         .disabled(!model.canChange)
     }
@@ -2079,6 +2323,15 @@ struct MainOptions: View {
     private var rateText: String {
         if model.fps > model.screenRate { return "\(model.fps) needs a faster screen" }
         return model.screenRate > 60 ? "Above 60 is experimental" : ""
+    }
+
+    private var packsText: String {
+        if model.adding != nil { return model.packNote }
+        switch model.packs.count {
+        case 0: return "Packs you own"
+        case 1: return model.packs[0].name
+        default: return "\(model.packs.count) packs"
+        }
     }
 
     private var gameText: String {
@@ -2396,6 +2649,79 @@ struct ControlsSheet: View {
 }
 
 @MainActor
+struct PacksSheet: View {
+    @ObservedObject var model: LauncherModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SheetTitle("shippingbox", "Downloadable content", """
+            Add the package files you own, or a folder that holds them. They are copied, your files stay as they are.
+            """)
+            if !AppInfo.hasUpdate {
+                Text("The Premium Challenge Pack needs title update 2. Add the update with the Zen Installer.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            list
+            if model.adding != nil { ProgressView(value: model.addPart) }
+            if !model.packNote.isEmpty {
+                Text(model.packNote)
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                if let adding = model.adding {
+                    Button("Cancel") { adding.cancel() }
+                } else {
+                    Button("Add…") { model.choosePacks() }.disabled(!model.canChange)
+                }
+                Spacer()
+                Button("Done") { model.sheet = nil }.keyboardShortcut(.defaultAction).disabled(model.adding != nil)
+            }
+        }
+        .padding(24)
+        .frame(width: 440)
+        .interactiveDismissDisabled(model.adding != nil)
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                if model.packs.isEmpty {
+                    Text("Nothing added yet").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 24)
+                }
+                ForEach(model.packs) { pack in
+                    if pack != model.packs.first { Divider() }
+                    row(pack)
+                }
+            }
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .frame(height: 230)
+    }
+
+    private func row(_ pack: Pack) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pack.name).lineLimit(1).truncationMode(.middle)
+                Text(pack.isWhole ? pack.size : "Not complete. Add it again.").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 12)
+            Button(action: { model.removePack(pack) }) { Image(systemName: "trash") }
+                .buttonStyle(.borderless)
+                .disabled(!model.canChange)
+                .help("Remove")
+                .accessibilityLabel("Remove \(pack.name)")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+}
+
+@MainActor
 struct ProblemSheet: View {
     @ObservedObject var model: LauncherModel
 
@@ -2595,6 +2921,7 @@ struct ContentView: View {
         case .menuHelp: MenuHelpSheet(model: model)
         case .hdHelp: HDHelpSheet(model: model)
         case .controls: ControlsSheet(model: model)
+        case .packs: PacksSheet(model: model)
         case .problem: ProblemSheet(model: model)
         case .whatsNew: WhatsNewSheet(model: model)
         case .update: UpdateSheet(model: model)
@@ -2666,6 +2993,11 @@ enum Snapshot {
             good = shoot("menu-help\(ending)", folder) && good
             model.sheet = nil
             await pause(1)
+            model.sheet = .packs
+            await pause(1.5)
+            good = shoot("packs\(ending)", folder) && good
+            model.sheet = nil
+            await pause(1)
             model.showDemoProblem()
             await pause(1.5)
             good = shoot("crash\(ending)", folder) && good
@@ -2716,11 +3048,39 @@ enum SelfTest {
         controls(check)
         reports(check)
         saves(check)
+        packs(check)
         print(failed == 0 ? "Self check: all \(count) are good" : "Self check: \(failed) of \(count) failed")
         return failed == 0 ? 0 : 1
     }
 
     private typealias Check = (Bool, String) -> Void
+
+    private static func packs(_ check: Check) {
+        let pack = Packs.parse("pack\t196608\tok\ta b/c\tVehicle Pack 1")
+        check(pack == Pack(path: "a b/c", name: "Vehicle Pack 1", bytes: 196_608, isWhole: true), "a pack")
+        check(Packs.parse("pack\t1\tincomplete\tc\tX")?.isWhole == false && Packs.parse("copied\t5") == nil, "other lines")
+        var result = Packs.AddResult()
+        check(result.text == "Nothing for PGR4 was found there.", "nothing found")
+        for line in ["added\tOne", "already\tTwo", "other\t7", "foreign\t2", "refused\tx.bin\tthis is not a package", "new\tword"] {
+            result.take(line.components(separatedBy: "\t"))
+        }
+        let parts = ["Added: One.", "One pack was already here.", "x.bin: this is not a package.", "7 that", "2 of other games"]
+        for part in parts { check(result.text.contains(part), "adding: \(part) in \(result.text)") }
+        check(Packs.folder.lastPathComponent == "DLC", "the folder of the packs")
+        // The helper programs are there and answer (only in the app).
+        guard FileManager.default.fileExists(atPath: Places.programs.appendingPathComponent("dlc").path) else { return }
+        let empty = FileManager.default.temporaryDirectory.appendingPathComponent("pgr4-selftest-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: empty) }
+        do {
+            try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+            try HelperProgram().run("dlc", ["list", empty.path]) { line in check(false, "dlc list: \(line)") }
+            try Data("XEX1".utf8).write(to: empty.appendingPathComponent("default.xex"))
+        } catch {
+            check(false, "dlc: \(error.localizedDescription)")
+        }
+        let problem = GameFolder.problem(in: empty.path)
+        check(problem?.hasPrefix("This is a different version") == true, "game check: \(problem ?? "no problem")")
+    }
 
     private static func scrubber(_ check: Check) {
         var who = Scrubber.Identity()
@@ -2902,6 +3262,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let copy = model.copying {
             copy.cancel(wait: true)
             DiscCopy.removePart()
+        }
+        if let adding = model.adding {
+            adding.cancel(wait: true)
+            Packs.removeParts()
         }
         return .terminateNow
     }

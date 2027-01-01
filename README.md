@@ -42,7 +42,7 @@
 
 **This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how this game draws. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
 
-**This is Beta 8.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
+**This is Beta 9.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
 
@@ -54,6 +54,7 @@
 - [What you need](#what-you-need)
 - [Getting your game file](#getting-your-game-file)
 - [HD textures (optional)](#hd-textures-optional)
+- [Premium Challenge Pack (optional)](#premium-challenge-pack-optional)
 - [Controls](#controls)
 - [What stays on your Mac](#what-stays-on-your-mac)
 - [Updating](#updating)
@@ -172,11 +173,12 @@ For more headroom, go one resolution down and switch Upscaling to MetalFX. Room 
   | | |
   |---|---|
   | Game | Project Gotham Racing 4, Xbox 360 disc, title ID `4D5307F9` |
-  | Version | the disc as it is, **without a title update** (version `0.0.0.1`) |
+  | Version | the files as they are on the disc (version `0.0.0.1`) |
   | Media ID and region | `5A381A4E`, all regions |
   | `default.xex` SHA-256 | `f9a411d8f1a1a3c38bd4a5ab509b40a9bf9c07338187c66c073f0493b89f423e` |
   | Accepted | a disc image (`.iso`), either the full disc or only its game partition (XISO), or a folder with the disc's files and `default.xex` at the top |
   | Not accepted | the packed copy an Xbox 360 makes when it installs a game, compressed archives, other versions |
+  | Optional | the game's **title update 2** for media ID `5A381A4E`, for the [Premium Challenge Pack](#premium-challenge-pack-optional) |
 
   The SHA-256 decides: the installer checks it before it copies anything big.
 
@@ -204,6 +206,17 @@ A folder with the game's files and `default.xex` at the top works too. The insta
 1. Read about it in the notes of their [releases](https://github.com/tazzkiller/PGR4_2026/releases), under "HD texture pack".
 2. In the PGR4 launcher, click **How to Get It…** in the row **HD textures**, then **Choose…**, and pick `textures_hd.pak`. The game reads it where it is, so keep it there.
 3. Switch it on and off at any time under **HD textures** in the [graphics menu](#the-graphics-menu).
+
+---
+
+## Premium Challenge Pack (optional)
+
+The ten vehicles and the World Challenge Mode of the pack work too. You need your own files of both:
+
+1. **The game's title update 2**, for media ID `5A381A4E`: the file as an Xbox 360 stores it (its name begins with `TU_` or `tu`). In the Zen Installer, click **Choose…** beside **Title update 2** before you build. To add it later, run the install line again and choose it then; your saves and settings stay.
+2. **The pack:** the file as an Xbox 360 stores it. In the PGR4 launcher, click **Add…** in the row **Downloadable content** and pick the file, or a folder that holds it.
+
+The game plays without both. They are used only on your Mac and never belong in this repository.
 
 ---
 
@@ -249,7 +262,7 @@ Click **Check for updates** at the bottom of the launcher, or paste the install 
 
 - **Apple silicon only**, macOS 15.2 or newer.
 - **Offline play.** Xbox LIVE features are not part of the port.
-- **This version of the game only:** the disc without a title update, see [What you need](#what-you-need).
+- **This version of the game only:** the disc with media ID `5A381A4E`, with or without title update 2, see [What you need](#what-you-need).
 - **The first minutes:** your Mac prepares the shaders of each new place once and keeps them.
 - **Experimental:** frame rates above 60, for 120 Hz screens.
 - **Signed on your Mac:** you build the app yourself, so it is not notarized by Apple.
@@ -269,12 +282,13 @@ mac/setup.sh /path/to/pgr4.iso        # or the folder with default.xex; ends wit
 | Script | What it does |
 |---|---|
 | `mac/setup.sh --app-folder <folder> <game>` | Puts the app somewhere else |
+| `mac/setup.sh --update <file> <game>` | Adds the game's title update 2 |
 | `JOBS=2 mac/setup.sh` | Fewer compilers at once. The default is one for every 2 GB of memory |
 | `mac/update.sh` | Gets the newest version and builds what changed |
 | `mac/cleanup.sh` | Removes the compiler's files; `--all` also the built game and the SDK |
 | `mac/run.sh` | Starts the built game without the app, in a window |
 
-Everything made from your game (`pgr4/generated`, `pgr4/out`, `pgr4/assets`) is git-ignored: never commit it.
+Everything made from your game (`pgr4/generated`, `pgr4/out`, `pgr4/assets`, `pgr4_update2`) is git-ignored: never commit it.
 
 ---
 
@@ -299,7 +313,7 @@ CrossOver is great for Windows games. For this one, a native app is the shorter 
 ## How it works
 
 1. **Read:** `mac/launcher/xiso.cpp` copies the files out of the disc image and checks the version.
-2. **Translate:** the recompiler of the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) turns the PowerPC program in `default.xex` into C++. `pgr4/disc.toml` and `pgr4/frame_time.toml` say where our own code hooks in, and `tools/patch_*.py` make the result faster on Apple chips.
+2. **Translate:** the recompiler of the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) turns the PowerPC program in `default.xex` into C++. `pgr4/disc.toml` and `pgr4/frame_time.toml` say where our own code hooks in (`pgr4/update2.map` has the same places in the program with title update 2), and `tools/patch_*.py` make the result faster on Apple chips.
 3. **Compile:** Apple's compiler builds it for ARM64. `pgo/pgr4.profdata`, a list of function names and how often each one ran, tells it which code matters most.
 4. **Run:** the SDK's runtime stands in for the console's system. Our hooks (`pgr4/src`) take over the game's Direct3D calls and hand them to the Metal renderer (`render/metal`), which translates the console's shaders to Metal's language on your Mac (`render/shader`).
 5. **Start fast:** `mac/data/shader_list.bin` lists checksums and options of the shaders the game uses, never their code, so your Mac can prepare them early.
@@ -314,7 +328,7 @@ This project shares **only** its own source code and build scripts. Every player
 
 | Content | Reason |
 |---|---|
-| Disc images, extracted folders, `default.xex`, title updates | Copyrighted game files |
+| Disc images, extracted folders, `default.xex`, title updates, downloadable content | Copyrighted game files |
 | Models, textures, sounds, videos, text of the game | Copyrighted game data |
 | **Generated C++** (`pgr4/generated`) | A mechanical translation of the game's code |
 | **Built programs** (`pgr4`, `PGR4.app`) | They contain the game's code |

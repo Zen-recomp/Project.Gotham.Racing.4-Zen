@@ -1,5 +1,10 @@
 # What's new
 
+## Beta 9
+
+- **Premium Challenge Pack** support: ten more cars and bikes, and the World Challenge Mode. You need your own pack and the game's title update 2. Choose the update in the Zen Installer, then add the pack in the launcher.
+- **Downloadable content** page in the launcher.
+
 ## Beta 8
 
 - Fixed: installing with RecompLauncher works again.

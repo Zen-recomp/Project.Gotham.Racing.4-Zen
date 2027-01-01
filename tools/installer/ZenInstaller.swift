@@ -11,8 +11,10 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 private let accent = Color(red: 0.86, green: 0.16, blue: 0.19)
-/// default.xex of the disc without a title update, also in mac/setup.sh.
+/// default.xex of the disc with media ID 5A381A4E, also in mac/setup.sh and the launcher.
 private let gameSHA256 = "f9a411d8f1a1a3c38bd4a5ab509b40a9bf9c07338187c66c073f0493b89f423e"
+/// The game's title update 2, default.xexp, also in mac/setup.sh and the launcher.
+private let updateSHA256 = "7e7c672b542dc20d20bed72e27603335701a6eb9f243d2a8a2468bb966ee9401"
 
 enum Stage: Int, CaseIterable {
     case mac, sdk, game, code, program, app
@@ -43,6 +45,8 @@ final class InstallerModel: ObservableObject {
     @Published var freeGB: Double = 0
     @Published var gameURL: URL?
     @Published var gameProblem: String?
+    @Published var updateURL: URL?
+    @Published var updateProblem: String?
     @Published var destination: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Applications")
     @Published var phase: Phase = .idle
@@ -66,7 +70,22 @@ final class InstallerModel: ObservableObject {
 
     var ready: Bool {
         repoRoot != nil && isAppleSilicon && hasCommandLineTools && freeGB >= neededGB
-            && gameURL != nil && gameProblem == nil
+            && gameURL != nil && gameProblem == nil && updateProblem == nil
+    }
+
+    /// Title update 2 is picked, in the game's folder, or kept by mac/setup.sh from an earlier build.
+    @Published var updateIsHere = false
+
+    private func lookForUpdate() {
+        let kept = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/pgr4/update/default.xexp")
+        let beside = gameIsImage ? nil : gameURL?.appendingPathComponent("default.xexp")
+        updateIsHere = [kept, beside].compactMap { $0 }.contains { Self.sum($0) == updateSHA256 }
+    }
+
+    private static func sum(_ url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     init() {
@@ -79,6 +98,9 @@ final class InstallerModel: ObservableObject {
         rememberLastTime()
         // Unattended use: "Zen Installer.app" --args --game /path/to/game.iso [--build]
         let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--update"), i + 1 < args.count {
+            setUpdate(URL(fileURLWithPath: (args[i + 1] as NSString).expandingTildeInPath))
+        }
         if let i = args.firstIndex(of: "--game"), i + 1 < args.count {
             setGame(URL(fileURLWithPath: (args[i + 1] as NSString).expandingTildeInPath))
             if args.contains("--build") {
@@ -154,6 +176,49 @@ final class InstallerModel: ObservableObject {
         gameURL = isDir.boolValue ? url : folder
         gameIsImage = !isDir.boolValue && folder == url
         gameProblem = gameIsImage ? problem(image: url) : problem(folder: folder)
+        lookForUpdate()
+    }
+
+    func chooseUpdate() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose the title update"
+        panel.message = "The game's title update 2: the file as an Xbox 360 stores it, or default.xexp with Pgr4TitleUpdate.bin beside it."
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        setUpdate(url)
+    }
+
+    func setUpdate(_ url: URL) {
+        updateURL = url
+        updateProblem = Self.problem(update: url)
+    }
+
+    static func isPackage(_ url: URL) -> Bool {
+        guard let file = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? file.close() }
+        let mark = (try? file.read(upToCount: 4)) ?? Data()
+        return ["LIVE", "PIRS", "CON "].contains { Data($0.utf8) == mark }
+    }
+
+    /// The header only, mac/setup.sh reads the rest (mac/launcher/dlc.cpp has the format).
+    private static func problem(update url: URL) -> String? {
+        guard isPackage(url) else {
+            return sum(url) == updateSHA256 ? nil : "This is not title update 2 of the game."
+        }
+        guard let file = try? FileHandle(forReadingFrom: url) else { return "This file cannot be read." }
+        defer { try? file.close() }
+        guard let head = try? file.read(upToCount: 0x364), head.count == 0x364 else { return "This file is not complete." }
+        func number(_ at: Int) -> UInt32 { head[at..<at + 4].reduce(0) { $0 << 8 | UInt32($1) } }
+        guard number(0x344) == 0xB0000, number(0x360) == 0x4D5307F9 else { return "This is not a title update of PGR4." }
+        return number(0x354) == 0x5A381A4E ? nil
+            : String(format: "This update is for the disc with media ID %08X. The one for 5A381A4E is needed.", number(0x354))
+    }
+
+    /// Dropped on the window: the update is known by its contents.
+    func take(_ url: URL) {
+        if url.pathExtension.lowercased() == "xexp" || Self.isPackage(url) { setUpdate(url) } else { setGame(url) }
     }
 
     private func problem(folder: URL) -> String? {
@@ -162,7 +227,7 @@ final class InstallerModel: ObservableObject {
         }
         let sum = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         return sum == gameSHA256 ? nil
-            : "This is a different version of the game. The disc version without a title update is needed (see the README)."
+            : "This is a different version of the game. The files of the disc with media ID 5A381A4E are needed (see the README)."
     }
 
     /// The places where the game's part of a disc image can start, as in mac/launcher/xiso.cpp.
@@ -207,7 +272,8 @@ final class InstallerModel: ObservableObject {
         try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         cleaned = ""
         let setup = root.appendingPathComponent("mac/setup.sh").path
-        launch([setup, "--app-folder", destination.path, game.path], in: root) { [weak self] status in
+        let update = updateURL.map { ["--update", $0.path] } ?? []
+        launch([setup, "--app-folder", destination.path] + update + [game.path], in: root) { [weak self] status in
             self?.finish(failure: status == 0 ? nil : "The build stopped (exit code \(status)). The log above says why.")
         }
     }
@@ -391,6 +457,22 @@ struct InstallerView: View {
                             .font(.caption).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    Divider()
+                    HStack {
+                        Text(model.updateURL?.lastPathComponent ?? (model.updateIsHere ? "Title update 2 is here" : "Title update 2 (optional)"))
+                            .foregroundStyle(model.updateURL == nil && !model.updateIsHere ? .secondary : .primary)
+                            .lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button("Choose\u{2026}") { model.chooseUpdate() }
+                    }
+                    if let problem = model.updateProblem {
+                        Text(problem).font(.caption).foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text("Only the Premium Challenge Pack needs it. The file as an Xbox 360 stores it. You can add it later.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(6)
@@ -398,7 +480,7 @@ struct InstallerView: View {
             .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                 guard let item = providers.first else { return false }
                 _ = item.loadObject(ofClass: URL.self) { url, _ in
-                    if let url { DispatchQueue.main.async { model.setGame(url) } }
+                    if let url { DispatchQueue.main.async { model.take(url) } }
                 }
                 return true
             }

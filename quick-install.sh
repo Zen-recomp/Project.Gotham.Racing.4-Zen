@@ -6,6 +6,7 @@
 # With your disc image, so the installer starts with it already picked:
 #
 #   curl -fsSL https://raw.githubusercontent.com/Zen-recomp/Project.Gotham.Racing.4-Zen/main/quick-install.sh | bash -s -- ~/Downloads/pgr4.iso
+# The game's title update 2, for the Premium Challenge Pack, can follow as a second file.
 #
 # What it does: checks the Mac, asks for Apple's Command Line Tools if they are missing, downloads this project to
 # ~/Project.Gotham.Racing.4-Zen (or updates it), builds the Zen Installer app there and opens it. The Zen Installer
@@ -20,7 +21,7 @@ main() {
   export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"  # Apple's own tools first
   local REPO="https://github.com/Zen-recomp/Project.Gotham.Racing.4-Zen.git"
   local DIR="${ZEN_DIR:-$HOME/Project.Gotham.Racing.4-Zen}"
-  local GAME="${1:-}" CLT=/Library/Developer/CommandLineTools
+  local GAME="${1:-}" UPDATE="${2:-}" CLT=/Library/Developer/CommandLineTools
   say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
   die() { printf '\n\033[31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 
@@ -37,6 +38,11 @@ main() {
     GAME="${GAME/#\~/$HOME}"
     [ -e "$GAME" ] || die "game not found: $GAME"
     GAME="$(cd "$(dirname "$GAME")" && pwd)/$(basename "$GAME")"
+  fi
+  if [ -n "$UPDATE" ]; then
+    UPDATE="${UPDATE/#\~/$HOME}"
+    [ -e "$UPDATE" ] || die "title update not found: $UPDATE"
+    UPDATE="$(cd "$(dirname "$UPDATE")" && pwd)/$(basename "$UPDATE")"
   fi
   echo "OK: macOS $version, $(sysctl -n machdep.cpu.brand_string)"
 
@@ -79,7 +85,7 @@ main() {
 
   say "Opening the Zen Installer"
   if [ -n "$GAME" ]; then
-    open -n "$DIR/Zen Installer.app" --args --game "$GAME"
+    open -n "$DIR/Zen Installer.app" --args --game "$GAME" ${UPDATE:+--update "$UPDATE"}
   else
     open -n "$DIR/Zen Installer.app"
   fi

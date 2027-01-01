@@ -3,7 +3,9 @@
 #include <rex/app/title_app.h>
 
 #include <rex/kernel/heap.h>
+#include <rex/settings_registry.h>
 #include <rex/ui/ui_system.h>
+#include <rex/xam/content_manager.h>
 
 #ifdef PGR4_METAL
 #include <libproc.h>
@@ -13,6 +15,8 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -21,6 +25,7 @@
 #include "menu_ui.h"
 #include "music.h"
 #include "script_pad.h"
+#include "settings.h"
 
 #ifdef PGR4_METAL
 // The console's memory is a shared memory object of 4.5 GB address space, and such an object outlives the program
@@ -40,11 +45,46 @@ static void ForgetSharedMemoryName() {
 }
 #endif
 
+// The player's downloadable content: every package file in the folder "DLC" beside the settings (or PGR4_DLC). They
+// are read where they are, nothing is unpacked. A package taken out of the folder is switched off. Packages that were
+// put into the folder of the saved games by hand are left as they are.
+static void UseDownloadableContent(rex::xam::IContentManager& content) {
+  namespace fs = std::filesystem;
+  const char* wanted = std::getenv("PGR4_DLC");
+  const fs::path folder = wanted ? fs::path(wanted) : pgr4::SettingsPath().parent_path() / "DLC";
+  std::error_code ec;
+  std::set<std::string> present;
+  for (fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec), end;
+       !ec && it != end; it.increment(ec)) {
+    std::error_code file_ec;
+    if (!it->is_regular_file(file_ec) || it->path().filename().string().starts_with('.')) continue;
+    const auto info = content.InspectPackage(it->path());
+    if (!info || info->content_type != rex::kernel::XContentType::kMarketplaceContent) continue;
+    const auto done = content.InstallContent(it->path(), {.require_running_title = true, .extract = false});
+    if (done) present.insert(done->GetFileName());
+    else std::fprintf(stderr, "PGR4 DLC: %s was not accepted\n", it->path().filename().string().c_str());
+  }
+  // Switched off, never deleted: the file belongs to the player.
+  for (const auto& p : content.ListInstalledPackages()) {
+    if (!p.in_place) continue;
+    if (const bool here = present.contains(p.data.GetFileName()); here != p.enabled)
+      (void)content.SetContentEnabled(p.data, here);
+  }
+  std::fprintf(stderr, "PGR4 DLC: %zu packages\n", present.size());
+}
+
 class Pgr4App : public rex::app::TitleApp {
  public:
   Pgr4App() : TitleApp("pgr4", kPPCImageConfig) {}
 
  protected:
+  // The title update's own data lie beside the game's. The player's own packages count as licensed, also those whose
+  // header carries no licence bit. Title layer, so the config file, the environment and the command line come first.
+  rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
+    if (auto base = TitleApp::OnConfigure(settings); !base) return base;
+    if (auto set = settings.SetText(rex::SettingLayer::kTitle, "title.update_root", "{title.game_root}"); !set) return set;
+    return settings.SetText(rex::SettingLayer::kTitle, "kernel.license_mask", "1");
+  }
   void OnRegisterModules(std::vector<rex::IModule*>& modules) override {
     TitleApp::OnRegisterModules(modules);
     modules.push_back(&script_pad_);
@@ -54,6 +94,7 @@ class Pgr4App : public rex::app::TitleApp {
     started_ = true;
     pgr4::StartMenu(GetUI(), GetInput());
     pgr4::StartMusic(title, GetAudio());
+    UseDownloadableContent(title.GetContentManager());
 #ifdef PGR4_METAL
     pgr4::gfx::StopLive(false);  // the title was restarted
     void* layer = nullptr;

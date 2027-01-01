@@ -3,14 +3,15 @@
 # Defaults: pgr4/out/mac_pgo/Release (made by mac/setup.sh) and ~/Applications. Needs only Apple's command line tools. Nothing of the disc goes in.
 #
 # Layout: the game looks for everything in the folder of its program, but only code may be there in a signed app.
-#   Contents/MacOS      PGR4Launcher, pgr4 (the game), xiso (copies a disc image), the dylibs, and links to
+#   Contents/MacOS      PGR4Launcher, pgr4 (the game), xiso (copies a disc image), dlc (copies downloadable
+#                       content), the dylibs, and links to
 #   Contents/Resources  shader_list.bin, vulkan/, the icon, licences
 # codesign seals links as links, so data files behind relative links are fine. A real folder "vulkan" in MacOS is not:
 # codesign takes the dot in vulkan/share/vulkan/icd.d for a nested bundle.
 set -euo pipefail
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"  # Apple's own tools first
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
-ID=org.zenrecomp.pgr4; VERSION="${VERSION:-1.0.0}"; RELEASE="${RELEASE:-Beta 8}"  # the version must be a plain number
+ID=org.zenrecomp.pgr4; VERSION="${VERSION:-1.0.0}"; RELEASE="${RELEASE:-Beta 9}"  # the version must be a plain number
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 
@@ -29,7 +30,7 @@ check_old() {
   local id; id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist" 2>/dev/null || true)"
   [ ! -L "$APP" ] && [ "$id" = "$ID" ] || die "$APP exists and was not made by this script; move it away first"
   local running; running="$(ps -axo comm=)"
-  case "$running" in *"$APP/Contents/MacOS/pgr4"*|*"$APP/Contents/MacOS/xiso"*) die "PGR4 is open; quit it first" ;; esac
+  case "$running" in *"$APP/Contents/MacOS/pgr4"*|*"$APP/Contents/MacOS/xiso"*|*"$APP/Contents/MacOS/dlc"*) die "PGR4 is open; quit it first" ;; esac
 }
 check_old
 
@@ -40,7 +41,7 @@ mkdir -p "$BIN" "$RES/licences"
 
 echo "Compiling the launcher"
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos14.0 "$HERE/PGR4Launcher.swift" -o "$BIN/PGR4Launcher"
-clang++ -std=c++20 -O2 -arch arm64 -mmacosx-version-min=14.0 "$HERE/xiso.cpp" -o "$BIN/xiso"
+for t in xiso dlc; do clang++ -std=c++20 -O2 -arch arm64 -mmacosx-version-min=14.0 "$HERE/$t.cpp" -o "$BIN/$t"; done
 
 # The game: named files only, a used folder can also hold logs and saves.
 cp "$GAME/pgr4" "$BIN/pgr4"
@@ -106,15 +107,16 @@ COMMIT=""; [ ! -e "$ROOT/.git" ] || COMMIT="$(git -C "$ROOT" rev-parse --short=7
 # A ZIP has no .git: GitHub and "git archive" write the version into this file.
 if [ -z "$COMMIT" ] && grep -qE '^[0-9a-f]{40}$' "$ROOT/mac/commit.txt" 2>/dev/null; then COMMIT="$(cut -c1-7 "$ROOT/mac/commit.txt")"; fi
 plutil -insert PGR4Release -string "$RELEASE" "$NEW/Contents/Info.plist"
+plutil -insert PGR4Update -string "${WITH_UPDATE:-0}" "$NEW/Contents/Info.plist"  # translated from the game with title update 2
 plutil -insert PGR4RepoRoot -string "$ROOT" "$NEW/Contents/Info.plist"
 plutil -insert PGR4Commit -string "$COMMIT" "$NEW/Contents/Info.plist"
 plutil -lint "$NEW/Contents/Info.plist" >/dev/null || die "Info.plist is not valid"
 
 echo "Signing"
-chmod -R u+w "$NEW"; chmod +x "$BIN/pgr4" "$BIN/xiso" "$BIN/PGR4Launcher"
+chmod -R u+w "$NEW"; chmod +x "$BIN/pgr4" "$BIN/xiso" "$BIN/dlc" "$BIN/PGR4Launcher"
 xattr -cr "$NEW"
 find "$RES/vulkan" -name '*.dylib' -exec codesign --force --sign - {} \;
-for f in "$BIN"/*.dylib "$BIN/xiso" "$BIN/pgr4"; do codesign --force --sign - "$f"; done
+for f in "$BIN"/*.dylib "$BIN/xiso" "$BIN/dlc" "$BIN/pgr4"; do codesign --force --sign - "$f"; done
 codesign --force --sign - "$NEW"
 codesign --verify --deep --strict "$NEW" || die "the signature is not valid"
 

@@ -157,8 +157,19 @@ int TestLogic() {
   m.Update(down);
   CHECK(m.Update(right) == R::kNothing && m.settings.msaa == 4);
   CHECK(m.Update(accept) == R::kChanged && m.settings.msaa == 0 && m.settings.render_scale == 1 && m.settings.hd_textures && !m.fill);
-  m.Update(down);
-  CHECK(m.row() == 0 && m.Update(up) == R::kNothing && m.row() == 6 && m.Update(close) == R::kClose);
+  m.Update(down), m.Update(down);  // past "Quit game"
+  CHECK(m.row() == 0 && m.Update(up) == R::kNothing && m.row() == 7);
+  CHECK(m.Update(left) == R::kNothing && m.Update(right) == R::kNothing);
+  CHECK(m.Update(accept) == R::kNothing);  // armed
+  CHECK(m.Update(left) == R::kNothing && m.Update(right) == R::kNothing && m.Update(accept) == R::kQuit);
+  CHECK(m.Update(accept) == R::kQuit);
+  CHECK(m.Update(up) == R::kNothing && m.row() == 6 && m.Update(down) == R::kNothing && m.row() == 7);
+  CHECK(m.Update(accept) == R::kNothing && m.Update(accept) == R::kQuit);  // moving away disarmed it
+  m.Open(OpenedBy::kPad);
+  CHECK(m.row() == 0 && m.Update(up) == R::kNothing && m.Update(accept) == R::kNothing);
+  m.Open(OpenedBy::kPad);
+  CHECK(m.Update(up) == R::kNothing && m.Update(accept) == R::kNothing);  // Open() disarmed it
+  CHECK(m.Update(accept) == R::kQuit && m.Update(close) == R::kClose);
   return 0;
 }
 
@@ -418,6 +429,10 @@ int Pictures(const std::string& folder) {
   shoot("menu_no_pack_1280x720", 1280, 720, 1, draw);
   m.Update({.down = true});
   shoot("menu_reset_playstation_1280x720", 1280, 720, 1, [&] { m.Draw(g_fonts, ps); });
+  m.Update({.down = true});
+  shoot("menu_quit_1280x720", 1280, 720, 1, draw);
+  m.Update({.accept = true});
+  shoot("menu_quit_armed_1280x720", 1280, 720, 1, draw);
   shoot("hint_1280x720", 1280, 720, 1, [&] { DrawMenuHint(g_fonts, xbox, 1); });
   shoot("hint_playstation_1280x720", 1280, 720, 1, [&] { DrawMenuHint(g_fonts, ps, 1); });
   shoot("hint_retina_2880x1800", 2880, 1800, 2, [&] { DrawMenuHint(g_fonts, xbox, 1); });

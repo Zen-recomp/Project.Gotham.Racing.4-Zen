@@ -8,7 +8,9 @@
 #include "overlay_convert.h"
 #include "settings.h"
 
+#include <rex/app/app.h>
 #include <rex/hid/input_system.h>
+#include <rex/ui/style.h>
 #include <rex/ui/ui_event.h>
 #include <rex/ui/ui_system.h>
 
@@ -16,6 +18,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <mutex>
 #include <optional>
@@ -185,8 +188,15 @@ class MenuDialog final : public rex::ui::DialogBase {
     menu_.screen_scale = ScreenScale();
     ImGui::SetNextFrameWantCaptureKeyboard(true);
     const double now = double(NowMs()) / 1000;
-    switch (menu_.Update(menu_.ReadInput(ReadPads(), now))) {
+    // While the game shuts down the menu stays as it is, so that the game gets no button and no press counts.
+    const auto input = menu_.ReadInput(ReadPads(), now);
+    switch (quitting_ ? GraphicsMenu::Result::kNothing : menu_.Update(input)) {
       case GraphicsMenu::Result::kChanged: Apply(); break;
+      case GraphicsMenu::Result::kQuit:
+        quitting_ = true;
+        std::fprintf(stderr, "PGR4 menu: quit\n");
+        rex::app::RequestShutdown(0);  // the same way out as closing the window
+        break;
       case GraphicsMenu::Result::kClose:
         if (ImGui::IsKeyDown(ImGuiKey_F1)) closed_by_key_ms_ = NowMs();
         ImGui::SetNextFrameWantCaptureKeyboard(false);
@@ -215,6 +225,7 @@ class MenuDialog final : public rex::ui::DialogBase {
   rex::ui::IUISystem& ui_;
   GraphicsMenu menu_;
   uint64_t closed_by_key_ms_ = 0;
+  bool quitting_ = false;
 };
 
 class HintDialog final : public rex::ui::DialogBase {
@@ -258,6 +269,25 @@ class MenuKeyListener final : public rex::ui::IUIEventListener {
 MenuKeyListener g_key_listener;
 rex::ScopeGuard g_listening;  // UI thread
 
+// The SDK's own popups, such as "Achievement Unlocked", come in pixels for a small window. This sizes them like
+// our menu (see Canvas), so they can be read on a large screen. UI thread, before the overlays are drawn.
+void FitPopup(rex::ui::IUISystem& ui) {
+  ImGuiIO& io = ui.GetImGuiIO();
+  if (io.DisplaySize.x <= 0 || io.DisplaySize.y <= 0) return;  // known after the first frame
+  const float unit = std::min(io.DisplaySize.y / 720.f, io.DisplaySize.x / 960.f);
+  UseRealPixels(io);
+  ImGuiStyle& imgui = ui.GetImGuiStyle();
+  imgui.FontSizeBase = std::round(20 * unit);
+  rex::ui::Style& style = ui.GetStyle();
+  rex::ui::Metrics metrics = style.metrics;
+  metrics.icon_size = std::round(56 * unit);
+  metrics.toast_width = std::round(470 * unit);
+  metrics.toast_height = metrics.toast_stack_height = metrics.icon_size + 2 * metrics.window_padding.y;
+  metrics.toast_padding = std::round(20 * unit);
+  metrics.toast_rounding = std::round(6 * unit);
+  if (!(metrics == style.metrics)) style.metrics = metrics;  // a change makes the SDK set up its style again
+}
+
 // One controller as the game sees it.
 struct GamePad {
   PadFilter filter;
@@ -267,13 +297,17 @@ struct GamePad {
 
 }  // namespace
 
-void StartMenu(rex::ui::IUISystem& ui, rex::hid::IInputSystem& input) {
+void StartMenu(rex::ui::IUISystem& ui, rex::hid::IInputSystem& input, rex::kernel::XLanguage language) {
   if (g_ready.load() || !ui.HasWindow()) return;
   g_input = &input;
   {
     ImGuiContext* before = ImGui::GetCurrentContext();
     ImGui::SetCurrentContext(ui.GetImGuiIO().Ctx);
-    g_fonts = LoadMenuFonts();
+    using enum rex::kernel::XLanguage;
+    g_fonts = LoadMenuFonts(language == kJapanese || language == kKorean || language == kTChinese ||
+                            language == kSChinese || language == kSChineseDeprecated);
+    // The SDK's popups use the default font, which is tiny and has Latin letters only.
+    if (g_fonts.text) ImGui::GetIO().FontDefault = g_fonts.text;
     ImGui::SetCurrentContext(before);
   }
   static constexpr rex::ui::OverlayConfig kConfig[] = {
@@ -352,6 +386,7 @@ std::shared_ptr<const gfx::OverlayFrame> OverlayPump::Next() {
   shared_->state.store(1, std::memory_order_relaxed);
   if (!PostToUi([shared = shared_] {
         if (rex::ui::IUISystem* ui = MenuUi()) {
+          FitPopup(*ui);
           ui->DrawOverlays(shared->converter);  // on the UI thread it builds and converts at once
           shared->made = shared->converter.Take();
         }

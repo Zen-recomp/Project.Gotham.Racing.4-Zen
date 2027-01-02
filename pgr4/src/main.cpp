@@ -83,6 +83,8 @@ class Pgr4App : public rex::app::TitleApp {
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     if (auto base = TitleApp::OnConfigure(settings); !base) return base;
     if (auto set = settings.SetText(rex::SettingLayer::kTitle, "title.update_root", "{title.game_root}"); !set) return set;
+    // An idle mouse pointer hides after 3 seconds and comes back when it moves.
+    if (auto set = settings.SetText(rex::SettingLayer::kTitle, "ui.cursor_timeout", "3"); !set) return set;
     return settings.SetText(rex::SettingLayer::kTitle, "kernel.license_mask", "1");
   }
   void OnRegisterModules(std::vector<rex::IModule*>& modules) override {
@@ -92,7 +94,7 @@ class Pgr4App : public rex::app::TitleApp {
 
   rex::Result<void> OnTitleLaunch(rex::kernel::TitleRuntime& title) override {
     started_ = true;
-    pgr4::StartMenu(GetUI(), GetInput());
+    pgr4::StartMenu(GetUI(), GetInput(), title.GetUserLanguage());
     pgr4::StartMusic(title, GetAudio());
     UseDownloadableContent(title.GetContentManager());
 #ifdef PGR4_METAL

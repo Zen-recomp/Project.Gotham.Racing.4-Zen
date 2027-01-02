@@ -1,5 +1,11 @@
 # What's new
 
+## Beta 11
+
+- **Quit game** in the in-game menu (M, or hold Back and press Y).
+- The mouse pointer hides by itself when you do not move it.
+- The achievement message is larger and shows the letters of every language the game has.
+
 ## Beta 10
 
 - Add the Premium Challenge Pack and title update 2 right in the launcher: pick both files under **Downloadable content**, and it builds the update into the game by itself.

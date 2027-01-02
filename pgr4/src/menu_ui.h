@@ -4,6 +4,7 @@
 
 #include "../../render/frame_api.h"
 
+#include <rex/kernel/types/content.h>
 #include <rex/utility.h>
 
 #include <atomic>
@@ -18,8 +19,9 @@ class IUISystem;
 
 namespace pgr4 {
 
-// UI thread, before the title starts and again when it is restarted. Needs a window.
-void StartMenu(rex::ui::IUISystem& ui, rex::hid::IInputSystem& input);
+// UI thread, before the title starts and again when it is restarted. Needs a window. `language` is the game's,
+// for the letters of the SDK's popups.
+void StartMenu(rex::ui::IUISystem& ui, rex::hid::IInputSystem& input, rex::kernel::XLanguage language);
 // UI thread, before the UI system goes away. Afterwards no other thread uses it.
 void StopMenu();
 

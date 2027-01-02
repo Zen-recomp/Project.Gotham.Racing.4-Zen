@@ -14,7 +14,7 @@ namespace {
 
 using Graphics = gfx::GraphicsSettings;
 
-enum Row { kResolution, kAntiAliasing, kSharpness, kUpscaling, kScreen, kHdTextures, kReset, kRows };
+enum Row { kResolution, kAntiAliasing, kSharpness, kUpscaling, kScreen, kHdTextures, kReset, kQuit, kRows };
 
 struct RowText {
   const char *name, *help;
@@ -27,6 +27,7 @@ constexpr RowText kText[kRows] = {
     {"Picture", "Stretched fills the screen and changes the shapes a little."},
     {"HD textures", "Uses the high-resolution texture pack."},
     {"Reset to defaults", "Goes back to the game's own picture."},
+    {"Quit game", "Closes the game. A race you are in is not saved."},
 };
 constexpr const char* kNoPackHelp = "The texture pack is not installed.";
 
@@ -182,7 +183,7 @@ bool IsThisScreen(float value, float screen_scale) {
   return best > 0 && value == best;
 }
 
-MenuFonts LoadMenuFonts() {
+MenuFonts LoadMenuFonts([[maybe_unused]] bool east_asian) {
   MenuFonts fonts;
 #ifdef _WIN32
   fonts.text = LoadFont({"C:\\Windows\\Fonts\\bahnschrift.ttf", "C:\\Windows\\Fonts\\arialbd.ttf"});
@@ -191,6 +192,15 @@ MenuFonts LoadMenuFonts() {
   fonts.text = LoadFont({"/System/Library/Fonts/Supplemental/DIN Alternate Bold.ttf",
                          "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
                          "/Library/Fonts/Arial Bold.ttf"});
+  // Those have no Japanese, Korean or Chinese letters. Merging goes into the font added last, so it comes here.
+  constexpr const char* kEastAsian = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf";
+  std::error_code ec;
+  if (east_asian && fonts.text && std::filesystem::exists(kEastAsian, ec)) {
+    ImFontConfig config;
+    config.MergeMode = true;
+    config.Flags |= ImFontFlags_NoLoadError;
+    ImGui::GetIO().Fonts->AddFontFromFileTTF(kEastAsian, 24.f, &config);
+  }
   fonts.title = LoadFont({"/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"});
   if (!fonts.title) fonts.title = fonts.text;
 #endif
@@ -201,6 +211,7 @@ void GraphicsMenu::Open(OpenedBy by) {
   pad_used_ = by == OpenedBy::kPad;
   held_ = by;
   row_ = 0;
+  armed_ = false;
   pad_before_ = 0xFFFF;
   repeat_at_ = 0;
 }
@@ -253,7 +264,13 @@ GraphicsMenu::Input GraphicsMenu::ReadInput(const PadInput& p, double now) {
 
 GraphicsMenu::Result GraphicsMenu::Update(const Input& in) {
   if (in.close) return Result::kClose;
-  if (in.up != in.down) row_ = (row_ + (in.down ? 1 : kRows - 1)) % kRows;
+  if (in.up != in.down) row_ = (row_ + (in.down ? 1 : kRows - 1)) % kRows, armed_ = false;
+  if (row_ == kQuit) {  // twice, so that one slip of the thumb does not end a race
+    if (!in.accept) return Result::kNothing;
+    if (armed_) return Result::kQuit;
+    armed_ = true;
+    return Result::kNothing;
+  }
   if (row_ == kReset) {
     if (!in.accept) return Result::kNothing;
     settings = {}, fill = false;
@@ -279,11 +296,11 @@ void GraphicsMenu::Draw(const MenuFonts& fonts, const PadNames& names) const {
     constexpr float kLeft = 48, kWidth = 540, kRight = kLeft + kWidth;
     c.list->AddRectFilled({0, 0}, {c.At(kRight + 32, 0).x, ImGui::GetIO().DisplaySize.y}, kPanel);
     c.Box(kLeft, 66, 6, 40, kRed);
-    c.Text(title, 44, kLeft + 20, 87, kWhite, "GRAPHICS");
+    c.Text(title, 44, kLeft + 20, 87, kWhite, "SETTINGS");
 
     for (int row = 0; row < kRows; ++row) {
       constexpr float kHeight = 48, kSize = 25;
-      const float y = 146 + kHeight * float(row) + (row == kReset ? 18.f : 0.f), middle = y + kHeight / 2;
+      const float y = 146 + kHeight * float(row) + (row >= kReset ? 18.f : 0.f), middle = y + kHeight / 2;
       const bool selected = row == row_, missing = row == kHdTextures && !has_hd_pack;
       if (row == kReset) c.Box(kLeft, y - 10, kWidth, 1, kLine);
       if (selected) {
@@ -291,8 +308,9 @@ void GraphicsMenu::Draw(const MenuFonts& fonts, const PadNames& names) const {
         c.Box(kLeft - 12, y + 2, 6, kHeight - 4, kRed);
       }
       const ImU32 name_color = selected ? (missing ? kDim : kBlack) : (missing ? kDim : kWhite);
-      c.Text(text, kSize, kLeft + 8, middle, name_color, kText[row].name);
-      if (row == kReset) continue;
+      c.Text(text, kSize, kLeft + 8, middle, name_color,
+             row == kQuit && armed_ ? "Press again to quit" : kText[row].name);
+      if (row >= kReset) continue;  // these two have no value
       const float value = row == kScreen ? float(fill) : Get(settings, row);
       std::string name = missing ? "Not installed" : ValueName(row, value);
       if (row == kResolution && IsThisScreen(value, screen_scale)) name += " (this screen)";
@@ -307,14 +325,15 @@ void GraphicsMenu::Draw(const MenuFonts& fonts, const PadNames& names) const {
       }
     }
 
-    c.Text(text, 20, kLeft + 8, 532, kGrey,
+    c.Text(text, 20, kLeft + 8, 580, kGrey,
            row_ == kHdTextures && !has_hd_pack ? kNoPackHelp : kText[row_].help);
 
     c.Box(kLeft, 622, kWidth, 1, kLine);
     // Only the keys of what the player holds.
     const char* arrows = pad_used_ ? "D-pad" : "Arrows";
-    float x = c.Hint(text, kLeft + 8, 652, arrows, row_ == kReset ? "Select" : "Change");
-    if (row_ == kReset) x = c.Hint(text, x, 652, pad_used_ ? names.accept : "Enter", "Reset");
+    const bool button = row_ >= kReset;  // pressed, not changed
+    float x = c.Hint(text, kLeft + 8, 652, arrows, button ? "Select" : "Change");
+    if (button) x = c.Hint(text, x, 652, pad_used_ ? names.accept : "Enter", row_ == kQuit ? "Quit" : "Reset");
     c.Hint(text, x, 652, pad_used_ ? names.cancel : "M or Esc", "Close");
   }
   ImGui::End();

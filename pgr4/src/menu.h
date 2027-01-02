@@ -16,7 +16,8 @@ struct MenuFonts {
   ImFont *title = nullptr, *text = nullptr;  // null: ImGui's own
 };
 // Adds the menu's fonts to the current ImGui context, from the system's folders. Outside a frame.
-MenuFonts LoadMenuFonts();
+// `east_asian`: the text font also gets Japanese, Korean and Chinese letters (macOS only).
+MenuFonts LoadMenuFonts(bool east_asian = false);
 
 // What the buttons are called on the player's controller.
 struct PadNames {
@@ -37,7 +38,7 @@ class GraphicsMenu {
   struct Input {
     bool up = false, down = false, left = false, right = false, accept = false, close = false;
   };
-  enum class Result { kNothing, kChanged, kClose };
+  enum class Result { kNothing, kChanged, kClose, kQuit };
 
   gfx::GraphicsSettings settings;
   bool has_hd_pack = false;
@@ -55,6 +56,7 @@ class GraphicsMenu {
 
  private:
   int row_ = 0;
+  bool armed_ = false;     // "Quit game" was pressed once: the next press quits
   bool pad_used_ = false;  // the key names shown are those of the last used device
   OpenedBy held_ = OpenedBy::kPad;  // a key: it opened the menu and is still down
   uint16_t pad_before_ = 0;

@@ -42,7 +42,7 @@
 
 **This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how this game draws. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
 
-**This is Beta 10.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
+**This is Beta 11.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
 
@@ -138,7 +138,7 @@ If the build stops, the installer shows why. The whole log is in `~/Library/Logs
 
 ## The graphics menu
 
-**<kbd>M</kbd>** on the keyboard, **hold <kbd>Back</kbd> and press <kbd>Y</kbd>** on a controller, or <kbd>F1</kbd>. Choose with the arrow keys or the D-pad; <kbd>M</kbd>, <kbd>Esc</kbd> or <kbd>B</kbd> closes it. On a PlayStation controller, Back is the Create/Share button and Y is Triangle.
+**<kbd>M</kbd>** on the keyboard, **hold <kbd>Back</kbd> and press <kbd>Y</kbd>** on a controller, or <kbd>F1</kbd>. Choose with the arrow keys or the D-pad; <kbd>M</kbd>, <kbd>Esc</kbd> or <kbd>B</kbd> closes it. On a PlayStation controller, Back is the Create/Share button and Y is Triangle. The last row, **Quit game**, closes the game when you press it twice, and the mouse pointer hides by itself when you do not move it.
 
 The launcher has the same settings, with a suggestion for your Mac.
 

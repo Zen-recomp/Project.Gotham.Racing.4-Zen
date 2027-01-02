@@ -18,6 +18,8 @@ private let accent = Color(red: 0.86, green: 0.16, blue: 0.19)
 private let gameSHA256 = "f9a411d8f1a1a3c38bd4a5ab509b40a9bf9c07338187c66c073f0493b89f423e"
 /// The game's title update 2, default.xexp beside default.xex (also in mac/setup.sh).
 private let updateSHA256 = "7e7c672b542dc20d20bed72e27603335701a6eb9f243d2a8a2468bb966ee9401"
+/// Its other file, Pgr4TitleUpdate.bin.
+private let updateDataSHA256 = "f4bc47545df5fe8d0301bd4593d3b7b6e3871520f98e5f7249921973781a4b74"
 
 enum Places {
     static let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
@@ -472,6 +474,17 @@ enum GameFolder {
     private static let storedUpdate = Places.support.appendingPathComponent("update", isDirectory: true)
     private static let updateFiles = ["Pgr4TitleUpdate.bin", "default.xexp"]
 
+    /// The player gave the update, and this app was built without it.
+    static var updateWaits: Bool {
+        !AppInfo.hasUpdate && updateFiles.allSatisfy { FileManager.default.fileExists(atPath: storedUpdate.appendingPathComponent($0).path) }
+    }
+
+    /// Takes title update 2 out of the picked files to where mac/setup.sh looks for it. Throws why there is none.
+    static func storeUpdate(from picked: [URL], with helper: HelperProgram) throws {
+        let files = "default.xexp=\(updateSHA256),Pgr4TitleUpdate.bin=\(updateDataSHA256)"
+        try helper.run("dlc", ["update", storedUpdate.path, files] + picked.map { $0.path }) { _ in }
+    }
+
     /// Puts the update beside default.xex when this folder has none. Nothing that is there is replaced.
     static func addUpdate(to path: String) {
         guard AppInfo.hasUpdate, FileManager.default.fileExists(atPath: path + "/default.xex") else { return }
@@ -659,6 +672,15 @@ enum Packs {
             default: result.take(parts)
             }
         }
+        if !AppInfo.hasUpdate && !Places.isManaged {
+            do {
+                try GameFolder.storeUpdate(from: picked, with: helper)
+                result.update = .stored
+            } catch {
+                if helper.isCancelled { throw error }
+                if result.update == .seen { result.refused.append(error.localizedDescription) }
+            }
+        }
         return result.text
     }
 
@@ -680,6 +702,9 @@ enum Packs {
         var refused: [String] = []
         var other = 0
         var foreign = 0
+        /// Title update 2 is no pack: it was among the files, or it is now ready to be built in.
+        enum Update { case none, seen, stored }
+        var update = Update.none
 
         mutating func take(_ parts: [String]) {
             switch parts[0] {
@@ -688,6 +713,7 @@ enum Packs {
             case "refused": refused.append("\(parts[1]): \(parts.count > 2 ? parts[2] : "not usable").")
             case "other": other = Int(parts[1]) ?? 0
             case "foreign": foreign = Int(parts[1]) ?? 0
+            case "update": update = .seen
             default: break
             }
         }
@@ -700,6 +726,9 @@ enum Packs {
             if already > 1 { lines.append("\(already) packs were already here.") }
             lines += refused.prefix(3)
             if refused.count > 3 { lines.append("\(refused.count - 3) more files could not be used.") }
+            if update == .seen && AppInfo.hasUpdate { lines.append("Title update 2 is already in the game.") }
+            if update == .seen && Places.isManaged && !AppInfo.hasUpdate { lines.append("Choose the title update in RecompLauncher.") }
+            if update == .stored { lines.append("Title update 2 is ready to be built in.") }
             if other > 0 { lines.append("Left out \(other) that the game itself does not use, such as avatar items.") }
             if foreign > 0 { lines.append("Left out \(foreign) of other games.") }
             return lines.isEmpty ? "Nothing for PGR4 was found there." : lines.joined(separator: " ")
@@ -1334,6 +1363,8 @@ final class LauncherModel: ObservableObject {
     @Published private(set) var news: [WhatsNew.Section] = []
     @Published private(set) var updateReady = false
     @Published private(set) var updating: UpdateRun?
+    /// The running update is there for the game's title update.
+    @Published private(set) var isAddingTitleUpdate = false
     @Published private(set) var updateLines: [String] = []
     @Published private(set) var updateLog: URL?
     @Published private(set) var updateError: String?
@@ -1670,6 +1701,13 @@ final class LauncherModel: ObservableObject {
         adding = nil
         packNote = note
         reload()
+        if GameFolder.updateWaits { buildUpdateIn() }
+    }
+
+    /// The code of the title update becomes a part of the app: the same steps as an update of the app.
+    func buildUpdateIn() {
+        update()
+        isAddingTitleUpdate = updating != nil
     }
 
     func removePack(_ pack: Pack) {
@@ -2029,6 +2067,7 @@ final class LauncherModel: ObservableObject {
         updating = nil
         updateError = failure
         updateDone = failure == nil
+        isAddingTitleUpdate = false
         if updateDone { updateReady = false }
         sheet = .update
         reload()
@@ -2658,7 +2697,7 @@ struct PacksSheet: View {
             Add the package files you own, or a folder that holds them. They are copied, your files stay as they are.
             """)
             if !AppInfo.hasUpdate {
-                Text("The Premium Challenge Pack needs title update 2. Add the update with the Zen Installer.")
+                Text(needsUpdate)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2677,6 +2716,9 @@ struct PacksSheet: View {
                     Button("Cancel") { adding.cancel() }
                 } else {
                     Button("Add…") { model.choosePacks() }.disabled(!model.canChange)
+                    if GameFolder.updateWaits && !Places.isManaged {
+                        Button("Build In Title Update 2") { model.buildUpdateIn() }.disabled(!model.canChange)
+                    }
                 }
                 Spacer()
                 Button("Done") { model.sheet = nil }.keyboardShortcut(.defaultAction).disabled(model.adding != nil)
@@ -2685,6 +2727,14 @@ struct PacksSheet: View {
         .padding(24)
         .frame(width: 440)
         .interactiveDismissDisabled(model.adding != nil)
+    }
+
+    private var needsUpdate: String {
+        if Places.isManaged { return "The Premium Challenge Pack needs the game's title update 2. Choose it in RecompLauncher." }
+        return """
+        The Premium Challenge Pack needs the game's title update 2. Add both files here: \
+        the update is then built into the game, which takes 5 to 20 minutes.
+        """
     }
 
     private var list: some View {
@@ -2851,7 +2901,7 @@ struct UpdateSheet: View {
     }
 
     private var title: String {
-        if model.updating != nil { return "Updating PGR4" }
+        if model.updating != nil { return model.isAddingTitleUpdate ? "Building in title update 2" : "Updating PGR4" }
         return model.updateDone ? "The new version is ready" : "Not updated"
     }
 }
@@ -3066,6 +3116,11 @@ enum SelfTest {
         }
         let parts = ["Added: One.", "One pack was already here.", "x.bin: this is not a package.", "7 that", "2 of other games"]
         for part in parts { check(result.text.contains(part), "adding: \(part) in \(result.text)") }
+        var withUpdate = Packs.AddResult()
+        withUpdate.take(["update", "TU_1"])
+        check(withUpdate.update == .seen, "a title update among the files")
+        withUpdate.update = .stored
+        check(withUpdate.text == "Title update 2 is ready to be built in.", "a stored title update: \(withUpdate.text)")
         check(Packs.folder.lastPathComponent == "DLC", "the folder of the packs")
         // The helper programs are there and answer (only in the app).
         guard FileManager.default.fileExists(atPath: Places.programs.appendingPathComponent("dlc").path) else { return }

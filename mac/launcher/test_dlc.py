@@ -58,6 +58,7 @@ def made_up():
         write(source, "C/full name", package("N" * 128, key=5))
         write(source, "D/avatar", package("Shirt", kind=0x9000, key=6))
         write(source, "D/elsewhere", package("Other", title=0x12345678, key=7))
+        write(source, "D/TU_1", package("Title Update", kind=0xB0000, key=13))
         write(source, "D/short", package("Short", key=8, cut=1))
         write(source, "D/huge", package("Huge", key=9)[:0x34C] + b"\xff" * 8 + package("Huge", key=9)[0x354:])
         write(source, "D/parts", package("Parts", key=10, volume=1))
@@ -73,6 +74,7 @@ def made_up():
             ("short", "the file is not complete"), ("huge", "the file is not complete"),
             ("parts", "this kind of package is not supported")}, lines
         assert words(lines, "other") == [["other", "1"]] and words(lines, "foreign") == [["foreign", "1"]], lines
+        assert words(lines, "update") == [["update", "TU_1"]], lines
         size = 0xB000 + 0x3000
         assert words(lines, "total") == [["total", str(5 * size)]] and words(lines, "copied")[-1] == ["copied", str(5 * size)], lines
         assert sorted(os.listdir(dlc)) == sorted(file_name(k) for k in (1, 2, 3, 4, 5)), os.listdir(dlc)

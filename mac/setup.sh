@@ -198,7 +198,7 @@ if [ "$WITH_UPDATE" = 0 ]; then
   [ ! -e "$GAME/default.xexp" ] || die "$GAME/default.xexp is not title update 2 or its other file is missing: give the whole update with --update, or move default.xexp away, and start again"
 elif ! is_update "$GAME"; then
   [ ! -e "$GAME/default.xexp" ] || [ "$(sum "$GAME/default.xexp")" = "$XEXP_SHA" ] || die "$GAME/default.xexp is not title update 2: move it away and start again"
-  cp "$STORED/Pgr4TitleUpdate.bin" "$STORED/default.xexp" "$GAME/" 2>/dev/null || die "cannot write to $GAME: copy the two files of $STORED into it yourself and start again"
+  [ -w "$GAME" ] || die "cannot write to $GAME: copy the two files of $STORED into it yourself and start again"
 fi
 ASSETS="$ROOT/pgr4/assets"
 if [ -L "$ASSETS" ] || [ ! -e "$ASSETS" ]; then ln -sfn "$GAME" "$ASSETS"
@@ -212,7 +212,10 @@ D="$ROOT/pgr4"; PART_OF=""
 if [ "$WITH_UPDATE" = 1 ]; then
   PART_OF=update2; D="$ROOT/pgr4_update2"; O="$OUT/mac_update2"; GEN="$D/generated"; PROFILE="$ROOT/pgo/pgr4_update2.proftext"
   python3 -I "$ROOT/tools/update2_sources.py" "$ROOT/pgr4" "$D" || die "the sources for the game with the update could not be made"
-  ln -sfn "$GAME" "$D/assets"
+  # The translator gets the program and the update from a folder of their own. The game's folder gets the update only
+  # when everything is built: an app without it cannot start from there.
+  [ ! -L "$D/assets" ] || rm -f "$D/assets"
+  mkdir -p "$D/assets"; cp -f "$GAME/default.xex" "$STORED/default.xexp" "$D/assets/"
   rm -rf "$OUT/mac_pgo" "$ROOT/pgr4/generated"
 else rm -rf "$OUT/mac_update2" "$ROOT/pgr4_update2"; fi
 TRANSLATED="$OUT/translated${PART_OF:+_$PART_OF}.txt"
@@ -266,6 +269,9 @@ fi
 
 # ---------------------------------------------------------------------------------------------------------------------
 say "Making the app"
+if [ "$WITH_UPDATE" = 1 ] && ! is_update "$GAME"; then
+  cp "$STORED/Pgr4TitleUpdate.bin" "$STORED/default.xexp" "$GAME/" 2>/dev/null || die "cannot write to $GAME: copy the two files of $STORED into it yourself and start again"
+fi
 COMMIT=""; [ ! -e "$ROOT/.git" ] || COMMIT="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 APP_SUM="$(files_sum "$O/Release/pgr4" "$ROOT/mac/launcher" "$ROOT/mac/data" "$ROOT/LICENSES" "$ROOT/LICENSE" "$ROOT/WHATS_NEW.md" "$ROOT/mac/update.sh" "$ROOT/mac/commit.txt") $COMMIT $DEST"
 if same "$OUT/app.txt" "$APP_SUM" && [ -x "$DEST/PGR4.app/Contents/MacOS/pgr4" ]; then echo "Nothing changed."

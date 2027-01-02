@@ -42,7 +42,7 @@
 
 **This port stands on other people's work.** The [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) translates and runs the game's code, the [Xenia project](https://github.com/xenia-project/xenia) did the Xbox 360 research behind it, and [pgr4-native](https://github.com/shaunsingh/pgr4-native) mapped how this game draws. Our part is the Mac side: the Metal renderer, the in-game menu, the launcher and the installer. [Full credits](#credits)
 
-**This is Beta 9.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
+**This is Beta 10.** If something looks wrong, please use **Report a problem** in the launcher. Every report helps, thank you!
 
 ---
 
@@ -77,6 +77,7 @@
 | **Metal renderer** | Written for this game: 720p to 4K, 2x and 4x anti-aliasing, up to 16x texture filtering, **MetalFX** upscaling, shaders cached on disk. |
 | **Graphics menu in the game** | <kbd>M</kbd>, or hold <kbd>Back</kbd> and press <kbd>Y</kbd>. Every change shows at once. |
 | **HD textures** | Reads the optional texture pack of another project, see [HD textures](#hd-textures-optional). |
+| **Premium Challenge Pack** | Ten more cars and bikes, and the World Challenge Mode, from your own pack, see [Premium Challenge Pack](#premium-challenge-pack-optional). |
 | **Controllers and keyboard** | Xbox, PlayStation and other controllers macOS knows, over USB or Bluetooth, or the keyboard. |
 | **Launcher** | Takes your ISO or game folder, suggests graphics for your Mac, sets the frame rate, your player name and your own keys, backs up your saves, updates the game and makes problem reports. Works with macOS **Game Mode**. |
 | **Easy build** | One line in Terminal. Needs only Apple's free Command Line Tools: no Xcode, no Homebrew. |
@@ -211,10 +212,14 @@ A folder with the game's files and `default.xex` at the top works too. The insta
 
 ## Premium Challenge Pack (optional)
 
-The ten vehicles and the World Challenge Mode of the pack work too. You need your own files of both:
+The ten vehicles and the World Challenge Mode of the pack work too. You need your own files of both, as an Xbox 360 stores them:
 
-1. **The game's title update 2**, for media ID `5A381A4E`: the file as an Xbox 360 stores it (its name begins with `TU_` or `tu`). In the Zen Installer, click **Choose…** beside **Title update 2** before you build. To add it later, run the install line again and choose it then; your saves and settings stay.
-2. **The pack:** the file as an Xbox 360 stores it. In the PGR4 launcher, click **Add…** in the row **Downloadable content** and pick the file, or a folder that holds it.
+- **the pack**, and
+- **the game's title update 2**, for media ID `5A381A4E` (its name begins with `TU_` or `tu`).
+
+In the PGR4 launcher, click **Add…** in the row **Downloadable content** and pick both files, or a folder that holds them. The launcher then builds the update into the game by itself, which takes 5 to 20 minutes. You do this once; your saves and settings stay.
+
+If you install the game for the first time, you can also choose the title update in the Zen Installer. It is then built in from the start.
 
 The game plays without both. They are used only on your Mac and never belong in this repository.
 

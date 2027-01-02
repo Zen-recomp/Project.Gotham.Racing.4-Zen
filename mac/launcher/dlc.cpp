@@ -225,7 +225,7 @@ int Add(const fs::path& folder, const std::vector<fs::path>& picked) {
   const auto take = [&](Package p) {
     if (p.title != kTitle) return void(++foreign);
     if (p.kind == kTitleUpdate)
-      return Say("refused", OneLine(Utf8(p.path.filename())) + "\tthis is a title update, which the installer takes, not downloadable content");
+      return Say("update", OneLine(Utf8(p.path.filename())));  // not for this folder: see Update
     if (p.kind != kMarketplace) return void(++other);
     const std::string file = OneLine(Utf8(p.path.filename()));
     if (!p.one_file) return Say("refused", file + "\tthis kind of package is not supported");

@@ -1,5 +1,9 @@
 # What's new
 
+## Beta 10
+
+- Add the Premium Challenge Pack and title update 2 right in the launcher: pick both files under **Downloadable content**, and it builds the update into the game by itself.
+
 ## Beta 9
 
 - **Premium Challenge Pack** support: ten more cars and bikes, and the World Challenge Mode. You need your own pack and the game's title update 2. Choose the update in the Zen Installer, then add the pack in the launcher.
